@@ -1,0 +1,406 @@
+package com.example.pockettoc
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.pockettoc.ui.theme.PocketTOCTheme
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            PocketTOCTheme {
+                BaseScreen(viewModel = viewModel())
+            }
+        }
+    }
+}
+
+//TODO: Offline Navigation? Offline routing engine like Valhalla or GraphHopper?
+
+@Composable
+fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+    Scaffold(modifier = Modifier.fillMaxSize(), containerColor = Color.DarkGray) { innerPadding ->
+        Row(modifier = Modifier.padding(innerPadding)){
+
+            var navSelector by remember{viewModel.navSelector}
+
+            NavigationRail(containerColor = Color.DarkGray, contentColor = Color.White) {
+
+                IconButton(onClick = {navSelector = 1}) {
+                    Icon(
+                        Icons.Default.Home,
+                        contentDescription = "icon",
+                    )
+                }
+
+                Spacer(Modifier.padding(6.dp))
+
+                IconButton(onClick = {navSelector = 2}) {
+                    Icon(
+                        Icons.Default.DateRange,
+                        contentDescription = "icon",
+                    )
+                }
+
+                Spacer(Modifier.padding(6.dp))
+
+                IconButton(onClick = {navSelector = 3}) {
+                    Icon(
+                        Icons.Default.Favorite,
+                        contentDescription = "icon",
+                    )
+                }
+
+                Spacer(Modifier.padding(6.dp))
+
+                IconButton(onClick = {navSelector = 4}) {
+                    Icon(
+                        Icons.Default.MailOutline,
+                        contentDescription = "icon",
+                    )
+                }
+
+                Spacer(Modifier.padding(0.dp))
+
+                Box(modifier = Modifier.fillMaxHeight()){
+                    Column(modifier = Modifier.align(Alignment.BottomCenter)){
+                        Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em))
+                        Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em))
+                    }
+                }
+            }
+
+            when (navSelector){
+                1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
+                2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
+                3 -> Text("3 not implemented")
+                4 -> Text("4 not implemented")
+            }
+
+
+        }
+    }
+}
+
+@Composable
+fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    Column(
+        modifier = modifier.fillMaxSize().padding(end = 6.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.CenterHorizontally
+        ){
+        Row(
+            modifier = Modifier.weight(2f),
+            horizontalArrangement = Arrangement.SpaceAround){
+            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Blue, serviceText = "POLICE")
+            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Red, serviceText = "FIRE")
+            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.White, serviceText = "HOSPITAL", fontColor = Color.Red)
+        }
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.SpaceAround){
+
+            ScheduledStopCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+            AnomalyCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+            IncidentCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+
+        }
+    }
+
+}
+
+@Composable
+fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontColor: Color = Color.White, serviceText: String, placeName: String = "Nearest Location"){
+
+    Card(modifier = modifier.fillMaxSize()){
+
+        Spacer(modifier = Modifier.padding(6.dp))
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally){
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(70.dp),
+                onClick = {}, //TODO: Navigate via Google Maps
+                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = fontColor),
+                shape = RoundedCornerShape(10.dp)
+            ) {Text(text = serviceText, fontSize = 20.sp)}
+            Text("Navigate to $placeName")
+            Text("Distance: 4 miles\nETA: 6 Minutes")
+        }
+    }
+}
+
+@Composable
+fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val firstNonCompletedIndex = currentSecurityEvents.indexOfFirst{ !it.completed }
+    val firstNonCompleted: SecurityEvent? = currentSecurityEvents.firstOrNull{!it.completed}
+
+    //ToDo: add GPS to completed event
+    val markFirstNonCompletedSecurityEvent = {
+        val newList: List<SecurityEvent> = if (firstNonCompletedIndex != -1) {
+            currentSecurityEvents.mapIndexed { index, event ->
+                if (index == firstNonCompletedIndex) event.copy(completed = true, timeCompleted = Instant.now()) else event
+            }
+        } else {
+            currentSecurityEvents
+        }
+        viewModel.updateCurrentSecurityEvents(newList)
+    }
+
+    val undo = {
+        val reversedList = currentSecurityEvents.reversed()
+        val reversedCompletedIndex = reversedList.indexOfFirst { it.completed }
+
+        val newReversedList: List<SecurityEvent> = if (reversedCompletedIndex != -1) {
+            reversedList.mapIndexed { index, event ->
+                if (index == reversedCompletedIndex) event.copy(completed = false, timeCompleted = null, gpsStamp = null) else event
+            }
+        } else {
+            reversedList
+        }
+
+        viewModel.updateCurrentSecurityEvents(newReversedList.reversed())
+    }
+
+    Card(modifier = modifier.fillMaxSize()){
+
+        if (firstNonCompletedIndex != -1){
+            Text("   Next Scheduled Event: ${firstNonCompleted?.name}", fontSize = 12.sp)
+        } else {
+            Text("   All Scheduled Events Completed", fontSize = 12.sp)
+        }
+
+
+        Button(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            onClick = markFirstNonCompletedSecurityEvent, //TODO: Lots of stuff
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xff06a600))
+        ) {Text("Mark Event as Completed")}
+
+        Row(){
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(2f),
+                onClick = {}, //TODO: Lots of stuff
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+            ) {Text("Configure")}
+
+            Spacer(modifier = Modifier.weight(.5f))
+
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(1.5f),
+                onClick = undo, //TODO: Lots of stuff
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+            ) {Text("↩\uFE0F Undo", fontSize = 11.5.sp)}
+
+        }
+    }
+
+}
+
+@Composable
+fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val firstNonCompletedIndex = currentSecurityEvents.indexOfFirst{ !it.completed }
+
+    //TODO: Add GPS Coordinates to Anomalous Event
+    val insertAnomalyEvent = {
+        val newList = mutableListOf<SecurityEvent>(*currentSecurityEvents.toTypedArray())
+        newList.add(index = firstNonCompletedIndex, element = SecurityEvent(name = "UNEXPECTED ARRIVAL", eventPriority = EventPriority.ANOMALY, completed = true, timeCompleted = Instant.now()))
+        newList.add(index = firstNonCompletedIndex + 1, element = SecurityEvent(name = "UNEXPECTED DEPARTURE"))
+
+        viewModel.updateCurrentSecurityEvents(newList)
+    }
+
+    Card(modifier = modifier.fillMaxSize()){
+
+        Spacer(Modifier.padding(12.dp))
+
+        Button(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            onClick = insertAnomalyEvent, //TODO: Lots of stuff
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03))
+        ) {Text("Timestamp Anomaly")}
+    }
+
+}
+
+@Composable
+fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val firstNonCompletedIndex = currentSecurityEvents.indexOfFirst{ !it.completed }
+
+    //TODO: Add GPS Coordinates to Incident Event
+    val insertIncidentEvent = {
+        val newList = mutableListOf<SecurityEvent>(*currentSecurityEvents.toTypedArray())
+        newList.add(index = firstNonCompletedIndex, element = SecurityEvent(name = "INCIDENT", eventPriority = EventPriority.INCIDENT, completed = true, timeCompleted = Instant.now()))
+
+        viewModel.updateCurrentSecurityEvents(newList)
+    }
+
+    Card(modifier = modifier.fillMaxSize()){
+
+        Spacer(Modifier.padding(12.dp))
+
+        Button(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            onClick = insertIncidentEvent, //TODO: Lots of stuff
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
+        ) {Text("Timestamp Incident")}
+    }
+
+}
+
+@Composable
+fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    //TODO: Day of Week Selector
+
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val lazyListState = rememberLazyListState()
+    val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        viewModel.reorderSecurityEvents(from.index, to.index)
+    }
+
+    val eventColor: (SecurityEvent) -> Color = {
+        if (it.eventPriority == EventPriority.INCIDENT) {
+            Color.Red
+        } else if (it.eventPriority == EventPriority.ANOMALY){
+            Color.Yellow
+        } else if (it.completed) {
+            Color.Green
+        } else {
+            Color.White
+        }
+    }
+
+    Column(){
+        Text("Today's Scheduled Events")
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            state = lazyListState,
+            contentPadding = PaddingValues(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(currentSecurityEvents, key = { it.id }) {
+                ReorderableItem(reorderableLazyListState, key = it.id) { isDragging ->
+                    val elevation by animateDpAsState(if (isDragging) 12.dp else 0.dp)
+
+                    Surface(
+                        shadowElevation = elevation,
+                        color = eventColor(it)
+                        ) {
+                        Row(modifier = Modifier,
+                            verticalAlignment = Alignment.CenterVertically
+                            ) {
+                            Text(it.name, Modifier.padding(horizontal = 8.dp))
+                            IconButton(
+                                modifier = Modifier.size(16.dp).padding(end = 8.dp).draggableHandle(
+                                    onDragStarted = {viewModel.startDragging()},
+                                    onDragStopped = {viewModel.stopDragging()},
+                                ),
+                                onClick = {},
+                            ) {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
+                                    contentDescription = "Reorder"
+                                )
+                            }
+                            if(it.completed){
+                                val localDateTime = it.timeCompleted?.atZone(ZoneId.systemDefault())?.toLocalDateTime()
+                                val timeFormatter = DateTimeFormatter.ofPattern("hhmm:ss")
+                                val formattedText = localDateTime?.format(timeFormatter)
+                                Text(text = formattedText.toString())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("Add New Event")
+
+        var newEventText by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = newEventText,
+            label = { Text("New Event Name") },
+            onValueChange = {newEventText = it}
+        )
+
+        Row(){
+            Button(
+                onClick = {
+                    viewModel.updateCurrentSecurityEvents(currentSecurityEvents + SecurityEvent(name = newEventText))
+                })
+            {Text("Add")}
+
+            Button(
+                onClick = {
+                    viewModel.updateCurrentSecurityEvents(emptyList())
+                })
+            {Text("Delete All")}
+        }
+    }
+}
