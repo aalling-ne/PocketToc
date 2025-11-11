@@ -58,9 +58,5 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun markFirstNonCompletedSecurityEvent(){
-
-    }
-
     //fun updateScheduledSecurityEvents(events: List<SecurityEvent>, dayOfWeek: DayOfWeek){}
 }
