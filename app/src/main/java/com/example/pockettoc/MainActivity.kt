@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -80,7 +80,10 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
             var navSelector by remember{viewModel.navSelector}
 
-            NavigationRail(containerColor = Color.DarkGray, contentColor = Color.White) {
+            NavigationRail(
+                modifier = Modifier.fillMaxHeight(),
+                containerColor = Color.Black,
+                contentColor = Color.White) {
 
                 IconButton(onClick = {navSelector = 1}) {
                     Icon(
@@ -116,14 +119,13 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     )
                 }
 
-                Spacer(Modifier.padding(0.dp))
+                Spacer(Modifier.weight(1f))
 
-                Box(modifier = Modifier.fillMaxHeight()){
-                    Column(modifier = Modifier.align(Alignment.BottomCenter)){
-                        Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em))
-                        Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em))
-                    }
+                Column(){
+                    Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em))
+                    Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em))
                 }
+
             }
 
             when (navSelector){
@@ -132,7 +134,6 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                 3 -> Text("3 not implemented")
                 4 -> Text("4 not implemented")
             }
-
 
         }
     }
@@ -351,25 +352,23 @@ fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     val elevation by animateDpAsState(if (isDragging) 12.dp else 0.dp)
 
                     Surface(
+                        modifier = Modifier.draggableHandle(
+                            onDragStarted = {viewModel.startDragging()},
+                            onDragStopped = {viewModel.stopDragging()},
+                        ).width(300.dp),
                         shadowElevation = elevation,
-                        color = eventColor(it)
+                        color = eventColor(it),
+                        shape = RoundedCornerShape(4.dp)
                         ) {
                         Row(modifier = Modifier,
                             verticalAlignment = Alignment.CenterVertically
                             ) {
+                            Icon(
+                                modifier = Modifier.padding(8.dp).size(16.dp),
+                                imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
+                                contentDescription = "Reorder"
+                            )
                             Text(it.name, Modifier.padding(horizontal = 8.dp))
-                            IconButton(
-                                modifier = Modifier.size(16.dp).padding(end = 8.dp).draggableHandle(
-                                    onDragStarted = {viewModel.startDragging()},
-                                    onDragStopped = {viewModel.stopDragging()},
-                                ),
-                                onClick = {},
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
-                                    contentDescription = "Reorder"
-                                )
-                            }
                             if(it.completed){
                                 val localDateTime = it.timeCompleted?.atZone(ZoneId.systemDefault())?.toLocalDateTime()
                                 val timeFormatter = DateTimeFormatter.ofPattern("hhmm:ss")
