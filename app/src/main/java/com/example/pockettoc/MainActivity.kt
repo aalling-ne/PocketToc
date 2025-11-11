@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -80,15 +81,20 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
             var navSelector by remember{viewModel.navSelector}
 
-            NavigationRail(
-                modifier = Modifier.fillMaxHeight(),
-                containerColor = Color.Black,
-                contentColor = Color.White) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(80.dp)
+                    .background(Color.DarkGray)
+                    .padding(horizontal = 0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
 
                 IconButton(onClick = {navSelector = 1}) {
                     Icon(
                         Icons.Default.Home,
                         contentDescription = "icon",
+                        tint = Color.White
                     )
                 }
 
@@ -98,6 +104,7 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     Icon(
                         Icons.Default.DateRange,
                         contentDescription = "icon",
+                        tint = Color.White
                     )
                 }
 
@@ -107,6 +114,7 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     Icon(
                         Icons.Default.Favorite,
                         contentDescription = "icon",
+                        tint = Color.White
                     )
                 }
 
@@ -116,14 +124,15 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     Icon(
                         Icons.Default.MailOutline,
                         contentDescription = "icon",
+                        tint = Color.White
                     )
                 }
 
                 Spacer(Modifier.weight(1f))
 
-                Column(){
-                    Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em))
-                    Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em))
+                Column(horizontalAlignment = Alignment.CenterHorizontally){
+                    Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
+                    Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
                 }
 
             }
