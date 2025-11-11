@@ -199,7 +199,10 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val markFirstNonCompletedSecurityEvent = {
         val newList: List<SecurityEvent> = if (firstNonCompletedIndex != -1) {
             currentSecurityEvents.mapIndexed { index, event ->
-                if (index == firstNonCompletedIndex) event.copy(completed = true, timeCompleted = Instant.now()) else event
+                if (index == firstNonCompletedIndex) {
+                    event.copy(completed = true, timeCompleted = Instant.now())}
+                else {
+                    event}
             }
         } else {
             currentSecurityEvents
@@ -229,7 +232,6 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         } else {
             Text("   All Scheduled Events Completed", fontSize = 12.sp)
         }
-
 
         Button(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
