@@ -2,29 +2,44 @@ package com.example.pockettoc
 
 import android.app.Application
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TocViewModel(application: Application) : AndroidViewModel(application) {
-
-    val navSelector = mutableIntStateOf(1)
 
     //repository type
     private val repository: TocRepository = TocDatabase.getInstance(application)
         .tocDao()
         .let { TocRepository(it) }
 
+    val navSelector = mutableIntStateOf(1)
+    val scheduleNavSelector = mutableIntStateOf(1)
+    val selectedEvent = mutableStateOf("")
+
     private val _isDragging = MutableStateFlow(false)
     private val _localEvents = MutableStateFlow<List<SecurityEvent>>(emptyList())
+    private val _localScheduled = MutableStateFlow<List<ScheduledEvent>>(emptyList())
+    private val _localDayOfScheduled = MutableStateFlow<List<ScheduledEvent>>(emptyList())
 
     val currentSecurityEvents: StateFlow<List<SecurityEvent>> = _localEvents
+    val scheduledEvents: StateFlow<List<ScheduledEvent>> = _localScheduled
+    val scheduledDayOfEvents: StateFlow<List<ScheduledEvent>> = _localDayOfScheduled
 
     init{
-        viewModelScope.launch {
+
+        viewModelScope.launch{
             repository.getCurrentSecurityEventsFlow()
                 .map { entities -> entities.map { it.toDomainObject() } }
                 .collect {dbEvents ->
@@ -33,6 +48,40 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
         }
+
+        viewModelScope.launch {
+            repository.getScheduledEventsFlow()
+                .collect { dbScheduledEvents ->
+                    if (!_isDragging.value) {
+                        _localScheduled.value = dbScheduledEvents
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            snapshotFlow { scheduleNavSelector.intValue }
+                .flatMapLatest { scheduleNavSelectorValue ->
+                    repository.getDailyScheduledEventsFlow(scheduleNavSelectorValue)
+                }.collect { dbScheduledEvents ->
+                    if (!_isDragging.value) {
+                        _localDayOfScheduled.value = dbScheduledEvents
+                    }
+                }
+        }
+    }
+
+    fun deselectEvent(){
+        selectedEvent.value = ""
+    }
+
+    fun deleteSelectedEvent(){
+        updateCurrentSecurityEvents(currentSecurityEvents.value.filter{it.id != selectedEvent.value})
+        deselectEvent()
+    }
+
+    fun deleteSelectedScheduledEvent(){
+        updateScheduledSecurityEvents(scheduledEvents.value.filter{it.id != selectedEvent.value})
+        deselectEvent()
     }
 
     fun startDragging(){
@@ -42,6 +91,14 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     fun stopDragging(){
         viewModelScope.launch {
             repository.updateCurrentSecurityEvents(_localEvents.value.map { it.toEntity() })
+            _isDragging.value = false
+        }
+    }
+
+    fun stopDraggingScheduled(){
+        viewModelScope.launch {
+
+            repository.updateScheduledEvents(scheduledDayOfEvents.value + scheduledEvents.value.filter{it.dayOfWeek != scheduleNavSelector.intValue})
             _isDragging.value = false
         }
     }
@@ -58,5 +115,24 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    //fun updateScheduledSecurityEvents(events: List<SecurityEvent>, dayOfWeek: DayOfWeek){}
+    fun updateScheduledSecurityEvents(events: List<ScheduledEvent>){
+        viewModelScope.launch {
+            repository.updateScheduledEvents(events)
+        }
+    }
+
+    fun reorderScheduledEvents(from: Int, to: Int) {
+        _localScheduled.value = _localScheduled.value.toMutableList().apply {
+            add(to, removeAt(from))
+        }
+
+    }
+
+    fun reorderDayOfScheduledEvents(from: Int, to: Int) {
+        _localDayOfScheduled.value = _localDayOfScheduled.value.toMutableList().apply {
+            add(to, removeAt(from))
+        }
+
+    }
+
 }

@@ -22,4 +22,20 @@ class TocRepository(private val dao: TocDao) {
         }
     }
 
+    fun getScheduledEventsFlow(): Flow<List<ScheduledEvent>> =
+        dao.getScheduledEventsFlow()
+
+    fun getDailyScheduledEventsFlow(dayOfWeek: Int): Flow<List<ScheduledEvent>>{
+        return dao.getDailyScheduledEventsFlow(dayOfWeek)
+    }
+
+    fun updateScheduledEvents(events: List<ScheduledEvent>){
+        coroutineScope.launch(Dispatchers.IO) {
+            dao.deleteAllScheduled()
+            dao.insertAllScheduled(events)
+        }
+    }
+
+
+
 }

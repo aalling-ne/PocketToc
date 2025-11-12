@@ -5,7 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,27 +36,38 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pockettoc.ui.theme.PocketTOCTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import my.nanihadesuka.compose.LazyColumnScrollbar
+import my.nanihadesuka.compose.ScrollbarSettings
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.time.Instant
@@ -76,7 +90,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
-    Scaffold(modifier = Modifier.fillMaxSize(), containerColor = Color.DarkGray) { innerPadding ->
+    Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+                indication = null, onClick = { viewModel.deselectEvent() },
+                interactionSource = remember { MutableInteractionSource() }
+            ),
+        containerColor = Color.DarkGray) { innerPadding ->
         Row(modifier = Modifier.padding(innerPadding)){
 
             var navSelector by remember{viewModel.navSelector}
@@ -327,9 +348,141 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
-    //TODO: Day of Week Selector
+    val scheduleNavSelector = viewModel.scheduleNavSelector.intValue
 
+    Column(){
+        ScheduleDaySelector(viewModel)
+
+        Spacer(Modifier.padding(8.dp))
+
+        Row(){
+            Column(modifier = Modifier.weight(1f)){
+
+                when (scheduleNavSelector){
+                    0 -> {
+                        Text("Event List", modifier = Modifier.padding(start = 8.dp), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                        CurrentSecurityEventsDisplay(viewModel = viewModel)}
+                    //1..7
+                    else -> {
+                        Text("Scheduled Events", modifier = Modifier.padding(start = 8.dp), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                        FutureSecurityEventsDisplay(viewModel = viewModel, day = scheduleNavSelector)
+                    }
+                }
+            }
+
+            NewEventButtons(modifier = Modifier.weight(1f), viewModel = viewModel)
+
+        }
+    }
+}
+
+@Composable
+fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val scheduledEvents by viewModel.scheduledEvents.collectAsState()
+    val dayOfWeek by viewModel.scheduleNavSelector
+    var newEventText by remember { mutableStateOf("") }
+
+    val add: ()->Unit = {
+        if(viewModel.scheduleNavSelector.intValue == 0){
+            viewModel.updateCurrentSecurityEvents(currentSecurityEvents + SecurityEvent(name = newEventText))
+        } else {
+            viewModel.updateScheduledSecurityEvents(scheduledEvents + ScheduledEvent(name = newEventText, dayOfWeek = dayOfWeek))
+        }
+    }
+
+    val delete: ()->Unit = {
+        if (viewModel.scheduleNavSelector.intValue == 0) {
+            viewModel.deleteSelectedEvent()
+        } else {
+            viewModel.deleteSelectedScheduledEvent()
+        }
+    }
+
+    val deleteAll: ()->Unit = {
+        if(viewModel.scheduleNavSelector.intValue == 0){
+            viewModel.updateCurrentSecurityEvents(emptyList())
+        } else {
+            viewModel.updateScheduledSecurityEvents(scheduledEvents.filter{it.dayOfWeek != dayOfWeek})
+        }
+    }
+
+    Column(modifier = modifier.padding(end = 30.dp)){
+
+        Text("Add New Event", color = Color.White, fontWeight = FontWeight.ExtraBold)
+
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = newEventText,
+            label = { Text("New Event Name") },
+            onValueChange = {newEventText = it},
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.LightGray,
+                focusedBorderColor = Color.White,
+                focusedLabelColor = Color.White,
+                unfocusedLabelColor = Color.LightGray
+            )
+        )
+
+        Row(){
+            //add button
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = add,
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+            {Text("Add")}
+
+            Spacer(Modifier.weight(1f))
+
+            //delete All
+            Button(
+                modifier = Modifier.weight(1f),
+                onClick = deleteAll,
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+            {Text("Delete All")}
+        }
+
+        Row(){
+            if (viewModel.selectedEvent.value != ""){
+                //delete button
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = delete,
+                    shape = RoundedCornerShape(4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+                {Text("Delete Selected")}
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.weight(2f))
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        Row(){
+            if (dayOfWeek != 0){
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = {viewModel.updateCurrentSecurityEvents(scheduledEvents.filter{it.dayOfWeek == dayOfWeek}.map {item -> item.toSecurityEvent()})},
+                    shape = RoundedCornerShape(4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+                {Text("Copy to Today's Events [OVERWRITES]")}
+            }
+        }
+    }
+}
+
+@Composable
+fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocViewModel){
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    var selectedEvent by remember{viewModel.selectedEvent}
     val lazyListState = rememberLazyListState()
     val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
         viewModel.reorderSecurityEvents(from.index, to.index)
@@ -347,13 +500,20 @@ fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
         }
     }
 
-    Column(){
-        Text("Today's Scheduled Events")
-
+    LazyColumnScrollbar(
+        state = lazyListState,
+        settings = ScrollbarSettings(
+            enabled = lazyListState.canScrollForward || lazyListState.canScrollBackward,
+            alwaysShowScrollbar = true,
+            thumbUnselectedColor = Color(0xff9e9e9e),
+            thumbSelectedColor = Color.LightGray,
+            thumbThickness = 8.dp
+        )
+    ) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier,
             state = lazyListState,
-            contentPadding = PaddingValues(8.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp, start = 8.dp, end = 24.dp ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(currentSecurityEvents, key = { it.id }) {
@@ -364,14 +524,16 @@ fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                         modifier = Modifier.draggableHandle(
                             onDragStarted = {viewModel.startDragging()},
                             onDragStopped = {viewModel.stopDragging()},
-                        ).width(300.dp),
+                        ).fillMaxWidth()
+                            .clickable(onClick = {selectedEvent = it.id}),
                         shadowElevation = elevation,
                         color = eventColor(it),
-                        shape = RoundedCornerShape(4.dp)
-                        ) {
+                        shape = RoundedCornerShape(4.dp),
+                        border = BorderStroke(if(it.id == selectedEvent){3.dp}else{0.dp}, Color(0xff005ed1))
+                    ) {
                         Row(modifier = Modifier,
                             verticalAlignment = Alignment.CenterVertically
-                            ) {
+                        ) {
                             Icon(
                                 modifier = Modifier.padding(8.dp).size(16.dp),
                                 imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
@@ -389,28 +551,89 @@ fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                 }
             }
         }
+    }
+}
 
-        Text("Add New Event")
+@Composable
+fun FutureSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocViewModel, day: Int){
+    val scheduledEvents by viewModel.scheduledEvents.collectAsState()
+    var selectedEvent by remember{viewModel.selectedEvent}
+    val dayOfWeek by viewModel.scheduleNavSelector
+    val dayOfScheduledEvents by viewModel.scheduledDayOfEvents.collectAsState()
 
-        var newEventText by remember { mutableStateOf("") }
-        OutlinedTextField(
-            value = newEventText,
-            label = { Text("New Event Name") },
-            onValueChange = {newEventText = it}
+    val lazyListState = rememberLazyListState()
+    val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+        viewModel.reorderDayOfScheduledEvents(from.index, to.index)
+    }
+
+    LazyColumnScrollbar(
+        state = lazyListState,
+        settings = ScrollbarSettings(
+            enabled = lazyListState.canScrollForward || lazyListState.canScrollBackward,
+            alwaysShowScrollbar = true,
+            thumbUnselectedColor = Color(0xff9e9e9e),
+            thumbSelectedColor = Color.LightGray,
+            thumbThickness = 8.dp
         )
+    ) {
+        LazyColumn(
+            modifier = modifier,
+            state = lazyListState,
+            contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp, start = 8.dp, end = 24.dp ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(dayOfScheduledEvents, key = { it.id }) {
+                ReorderableItem(reorderableLazyListState, key = it.id) { isDragging ->
+                    val elevation by animateDpAsState(if (isDragging) 12.dp else 0.dp)
 
-        Row(){
-            Button(
-                onClick = {
-                    viewModel.updateCurrentSecurityEvents(currentSecurityEvents + SecurityEvent(name = newEventText))
-                })
-            {Text("Add")}
-
-            Button(
-                onClick = {
-                    viewModel.updateCurrentSecurityEvents(emptyList())
-                })
-            {Text("Delete All")}
+                    Surface(
+                        modifier = Modifier.draggableHandle(
+                            onDragStarted = {viewModel.startDragging()},
+                            onDragStopped = {viewModel.stopDraggingScheduled()},
+                        ).fillMaxWidth()
+                            .clickable(onClick = {selectedEvent = it.id}),
+                        shadowElevation = elevation,
+                        color = Color.White,
+                        shape = RoundedCornerShape(4.dp),
+                        border = BorderStroke(if(it.id == selectedEvent){3.dp}else{0.dp}, Color(0xff005ed1))
+                    ) {
+                        Row(modifier = Modifier,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                modifier = Modifier.padding(8.dp).size(16.dp),
+                                imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
+                                contentDescription = "Reorder"
+                            )
+                            Text(it.name, Modifier.padding(horizontal = 8.dp))
+                        }
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+fun ScheduleDaySelector(viewModel: TocViewModel){
+
+    var scheduleNavSelector by remember{viewModel.scheduleNavSelector}
+    val labels = listOf("Today's Events", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+
+    Row(){
+        //creates a button for current day + each day of the week, and gives them a scheduleNavSelector value 0 though 7
+        labels.forEachIndexed{ index, label ->
+            OutlinedButton(
+                modifier = Modifier.weight(if(index == 0){1.5f}else{1f}),
+                onClick = {scheduleNavSelector = index},
+                colors = ButtonDefaults.buttonColors(containerColor = Color(if(scheduleNavSelector == index){0xff005ed1}else{0xff4f6178})),
+                border = BorderStroke(2.dp, if(scheduleNavSelector == index){Color.LightGray}else{Color.DarkGray}),
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp)
+            ){
+                Text(label)
+            }
+        }
+        Spacer(Modifier.weight(0.25f))
     }
 }

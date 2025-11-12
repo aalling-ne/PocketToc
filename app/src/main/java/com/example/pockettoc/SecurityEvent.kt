@@ -67,9 +67,13 @@ fun SecurityEventEntity.toDomainObject() = SecurityEvent(
 
 //Entity for Daily lists of events
 @Entity(tableName = "scheduled_events")
-data class ScheduledEvents(
+data class ScheduledEvent(
     @PrimaryKey
     val id: String = UUID.randomUUID().toString(),
     val dayOfWeek: Int, //map 1-7 to days of the week
-    val eventName: String
+    val name: String
+)
+
+fun ScheduledEvent.toSecurityEvent() = SecurityEvent(
+    name = name
 )

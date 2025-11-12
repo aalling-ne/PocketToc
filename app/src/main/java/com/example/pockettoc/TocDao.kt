@@ -33,5 +33,16 @@ interface TocDao {
 
 
     //Commands for managing daily scheduled events
+    @Query("SELECT * FROM scheduled_events")
+    fun getScheduledEventsFlow(): Flow<List<ScheduledEvent>>
+
+    @Query("SELECT * FROM scheduled_events WHERE dayOfWeek = :dayOfWeek")
+    fun getDailyScheduledEventsFlow(dayOfWeek: Int): Flow<List<ScheduledEvent>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAllScheduled(events: List<ScheduledEvent>)
+
+    @Query("DELETE FROM scheduled_events")
+    fun deleteAllScheduled()
 
 }
