@@ -2,7 +2,6 @@ package com.example.pockettoc
 
 import android.app.Application
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
@@ -10,8 +9,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -25,7 +22,7 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         .let { TocRepository(it) }
 
     val navSelector = mutableIntStateOf(1)
-    val scheduleNavSelector = mutableIntStateOf(1)
+    val scheduleNavSelector = mutableIntStateOf(0)
     val selectedEvent = mutableStateOf("")
 
     private val _isDragging = MutableStateFlow(false)
