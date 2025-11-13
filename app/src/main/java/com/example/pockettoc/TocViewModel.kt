@@ -1,6 +1,7 @@
 package com.example.pockettoc
 
 import android.app.Application
+import android.location.Location
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -33,6 +34,9 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     val currentSecurityEvents: StateFlow<List<SecurityEvent>> = _localEvents
     val scheduledEvents: StateFlow<List<ScheduledEvent>> = _localScheduled
     val scheduledDayOfEvents: StateFlow<List<ScheduledEvent>> = _localDayOfScheduled
+
+    private val _location = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
+    val location: StateFlow<Location> = _location
 
     init{
 
@@ -122,14 +126,16 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         _localScheduled.value = _localScheduled.value.toMutableList().apply {
             add(to, removeAt(from))
         }
-
     }
 
     fun reorderDayOfScheduledEvents(from: Int, to: Int) {
         _localDayOfScheduled.value = _localDayOfScheduled.value.toMutableList().apply {
             add(to, removeAt(from))
         }
+    }
 
+    fun updateLocation(lat: Double, long: Double){
+        _location.value = Location(null).apply{latitude = lat; longitude = long}
     }
 
 }

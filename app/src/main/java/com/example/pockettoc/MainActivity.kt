@@ -1,7 +1,13 @@
 package com.example.pockettoc
 
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.location.Location
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animateDpAsState
@@ -43,6 +49,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +102,8 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val gpsCoursePermission = composePermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val gpsFinePermission = composePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+
+    val activity = LocalActivity.current as Activity
 
     Scaffold(
         modifier = modifier
@@ -165,10 +175,35 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
             if (!gpsCoursePermission.isGranted){
                 gpsCoursePermission.request()
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                    ){
+                    Button(onClick = {gpsCoursePermission.request()}){Text("Give Course Location Permission")}
+                }
             } else {
                 if (!gpsFinePermission.isGranted) {
                     gpsFinePermission.request()
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ){
+                        Button(onClick = {gpsFinePermission.request()}){Text("Give Fine Location Permission")}
+                    }
                 } else {
+
+                    DisposableEffect(Unit) {
+                        val originalOrientation = activity.requestedOrientation
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+
+                        onDispose {
+                            // Restore the original orientation when the Composable leaves the composition
+                            activity.requestedOrientation = originalOrientation
+                        }
+                    }
+
                     when (navSelector) {
                         1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
                         2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
@@ -181,8 +216,17 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
     }
 }
 
+@SuppressLint("MissingPermission")
 @Composable
 fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val locationProvider = LocationServices.getFusedLocationProviderClient(LocalContext.current)
+
+    locationProvider.lastLocation.addOnSuccessListener { location ->
+        if (location != null){
+            viewModel.updateLocation(location.latitude, location.longitude)
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxSize().padding(end = 6.dp),
@@ -192,9 +236,9 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
         Row(
             modifier = Modifier.weight(2f),
             horizontalArrangement = Arrangement.SpaceAround){
-            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Blue, serviceText = "POLICE")
-            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Red, serviceText = "FIRE")
-            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.White, serviceText = "HOSPITAL", fontColor = Color.Red)
+            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Blue, serviceText = "POLICE", viewModel = viewModel)
+            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Red, serviceText = "FIRE", viewModel = viewModel)
+            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.White, serviceText = "HOSPITAL", fontColor = Color.Red, viewModel = viewModel)
         }
         Row(
             modifier = Modifier.weight(1f),
@@ -210,7 +254,7 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 }
 
 @Composable
-fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontColor: Color = Color.White, serviceText: String, placeName: String = "Nearest Location"){
+fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontColor: Color = Color.White, serviceText: String, placeName: String = "Nearest Location", viewModel: TocViewModel){
 
     Card(modifier = modifier.fillMaxSize()){
 
@@ -227,6 +271,9 @@ fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontCo
             ) {Text(text = serviceText, fontSize = 20.sp)}
             Text("Navigate to $placeName")
             Text("Distance: 4 miles\nETA: 6 Minutes")
+
+            val location by viewModel.location.collectAsState()
+            Text(location.latitude.toString() + " " + location.longitude.toString())
         }
     }
 }
