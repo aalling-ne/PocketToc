@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pockettoc.ui.theme.PocketTOCTheme
+import com.google.android.gms.location.LocationServices
+import dev.jianastrero.compose_permissions.composePermission
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import my.nanihadesuka.compose.LazyColumnScrollbar
@@ -89,6 +91,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val gpsCoursePermission = composePermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    val gpsFinePermission = composePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -157,13 +163,20 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
             }
 
-            when (navSelector){
-                1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
-                2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
-                3 -> Text("3 not implemented")
-                4 -> Text("4 not implemented")
+            if (!gpsCoursePermission.isGranted){
+                gpsCoursePermission.request()
+            } else {
+                if (!gpsFinePermission.isGranted) {
+                    gpsFinePermission.request()
+                } else {
+                    when (navSelector) {
+                        1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
+                        2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
+                        3 -> Text("3 not implemented")
+                        4 -> Text("4 not implemented")
+                    }
+                }
             }
-
         }
     }
 }
