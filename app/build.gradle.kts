@@ -51,6 +51,8 @@ dependencies {
 
     implementation("com.github.nanihadesuka:LazyColumnScrollbar:2.2.0")
 
+    implementation("dev.jianastrero.compose-permissions:compose-permissions:1.1.0")
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
