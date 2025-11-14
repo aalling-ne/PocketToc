@@ -36,11 +36,20 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     val scheduledDayOfEvents: StateFlow<List<ScheduledEvent>> = _localDayOfScheduled
 
     private val _location = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
+    val baseLocation = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
     val location: StateFlow<Location> = _location
+
+    //hardcoded
+    val emergencyLocations = listOf<EmergencyLocation>(
+        EmergencyLocation("police", "Portland Police Department", Location(null).apply{latitude = 43.65918; longitude = -70.25222}),
+        EmergencyLocation("fire", "Portland Fire Department", Location(null).apply{latitude = 43.66564; longitude = -70.24802}),
+        EmergencyLocation("hospital", "Maine Medical Center", Location(null).apply{latitude = 43.65334; longitude = -70.27525}),
+    )
+
 
     init{
 
-        viewModelScope.launch{
+        viewModelScope.launch {
             repository.getCurrentSecurityEventsFlow()
                 .map { entities -> entities.map { it.toDomainObject() } }
                 .collect {dbEvents ->
@@ -135,6 +144,13 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateLocation(lat: Double, long: Double){
+        val results = floatArrayOf(0f,0f,0f)
+        Location.distanceBetween(lat, long, _location.value.latitude, _location.value.longitude, results)
+        if (results[0] > 10000){ //if further than 10 kilometers away
+            baseLocation.value = Location(null).apply{latitude = lat; longitude = long}
+            //ToDo: Trigger effects for new area
+        }
+
         _location.value = Location(null).apply{latitude = lat; longitude = long}
     }
 

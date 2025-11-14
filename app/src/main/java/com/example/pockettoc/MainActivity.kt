@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.location.Location
 import android.os.Bundle
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
@@ -14,9 +16,12 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,16 +67,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pockettoc.ui.theme.PocketTOCTheme
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import dev.jianastrero.compose_permissions.composePermission
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,15 +119,18 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val gpsCoursePermission = composePermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val gpsFinePermission = composePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
 
-    val activity = LocalActivity.current as Activity
+    val focusManager = LocalFocusManager.current
 
     Scaffold(
         modifier = modifier
             .fillMaxSize()
-            .clickable(
+            /*.clickable(
                 indication = null, onClick = { viewModel.deselectEvent() },
                 interactionSource = remember { MutableInteractionSource() }
-            ),
+            )*/
+            .pointerInput(Unit){
+                detectTapGestures(onTap = { focusManager.clearFocus(); viewModel.deselectEvent() })
+            },
         containerColor = Color.DarkGray) { innerPadding ->
         Row(modifier = Modifier.padding(innerPadding)){
 
@@ -120,7 +139,7 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .width(80.dp)
+                    .width(60.dp)
                     .background(Color.DarkGray)
                     .padding(horizontal = 0.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -175,35 +194,12 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
             if (!gpsCoursePermission.isGranted){
                 gpsCoursePermission.request()
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                    ){
-                    Button(onClick = {gpsCoursePermission.request()}){Text("Give Course Location Permission")}
-                }
+                Text("Please enable Location permissions in your device settings.")
             } else {
                 if (!gpsFinePermission.isGranted) {
                     gpsFinePermission.request()
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ){
-                        Button(onClick = {gpsFinePermission.request()}){Text("Give Fine Location Permission")}
-                    }
+                    Text("Please enable Location permissions in your device settings.")
                 } else {
-
-                    DisposableEffect(Unit) {
-                        val originalOrientation = activity.requestedOrientation
-                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-
-                        onDispose {
-                            // Restore the original orientation when the Composable leaves the composition
-                            activity.requestedOrientation = originalOrientation
-                        }
-                    }
-
                     when (navSelector) {
                         1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
                         2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
@@ -220,13 +216,28 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
+
+    val activity = LocalActivity.current as Activity
+
+    DisposableEffect(Unit) {
+        val originalOrientation = activity.requestedOrientation
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+
+        onDispose {
+            // Restore the original orientation when the Composable leaves the composition
+            activity.requestedOrientation = originalOrientation
+        }
+    }
+    /*
     val locationProvider = LocationServices.getFusedLocationProviderClient(LocalContext.current)
 
     locationProvider.lastLocation.addOnSuccessListener { location ->
         if (location != null){
             viewModel.updateLocation(location.latitude, location.longitude)
         }
-    }
+    }*/
+
+    LocationUpdater(viewModel)
 
     Column(
         modifier = modifier.fillMaxSize().padding(end = 6.dp),
@@ -234,7 +245,7 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
         horizontalAlignment = Alignment.CenterHorizontally
         ){
         Row(
-            modifier = Modifier.weight(2f),
+            modifier = Modifier.weight(1.5f),
             horizontalArrangement = Arrangement.SpaceAround){
             EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Blue, serviceText = "POLICE", viewModel = viewModel)
             EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Red, serviceText = "FIRE", viewModel = viewModel)
@@ -256,6 +267,9 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontColor: Color = Color.White, serviceText: String, placeName: String = "Nearest Location", viewModel: TocViewModel){
 
+    val location by viewModel.location.collectAsState()
+    val baseLocation by viewModel.baseLocation.collectAsState()
+
     Card(modifier = modifier.fillMaxSize()){
 
         Spacer(modifier = Modifier.padding(6.dp))
@@ -271,9 +285,8 @@ fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontCo
             ) {Text(text = serviceText, fontSize = 20.sp)}
             Text("Navigate to $placeName")
             Text("Distance: 4 miles\nETA: 6 Minutes")
-
-            val location by viewModel.location.collectAsState()
             Text(location.latitude.toString() + " " + location.longitude.toString())
+            Text(baseLocation.latitude.toString() + " " + baseLocation.longitude.toString())
         }
     }
 }
@@ -317,36 +330,49 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(modifier = modifier.fillMaxSize()){
 
-        if (firstNonCompletedIndex != -1){
-            Text("   Next Scheduled Event: ${firstNonCompleted?.name}", fontSize = 12.sp)
-        } else {
-            Text("   All Scheduled Events Completed", fontSize = 12.sp)
-        }
+        Box(Modifier.fillMaxWidth()){
+            if (firstNonCompletedIndex != -1){
+                Column(){
+                    Text("Next Scheduled Event:", modifier = Modifier.padding(start = 8.dp), fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 12.sp)
+                    Text("${firstNonCompleted?.name}", modifier = Modifier.padding(start = 12.dp), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp)
+                }
+            } else {
+                Text("   All Scheduled Events Completed\n ", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            }
 
-        Button(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            onClick = markFirstNonCompletedSecurityEvent, //TODO: Lots of stuff
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xff06a600))
-        ) {Text("Mark Event as Completed")}
+            Column(){
+                Spacer(Modifier.padding(20.dp))
 
-        Row(){
-            Button(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(2f),
-                onClick = {}, //TODO: Lots of stuff
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
-            ) {Text("Configure")}
+                Button(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    onClick = markFirstNonCompletedSecurityEvent,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xff06a600)),
+                    shape = RoundedCornerShape(4.dp)
+                ) {Text("Mark Event as Completed")}
 
-            Spacer(modifier = Modifier.weight(.5f))
+                Row(){
+                    Button(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(2f),
+                        onClick = {viewModel.navSelector.intValue = 2},
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 0.dp)
+                    ) {Text("Configure")}
 
-            Button(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(1.5f),
-                onClick = undo, //TODO: Lots of stuff
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
-            ) {Text("↩\uFE0F Undo", fontSize = 11.5.sp)}
+                    Spacer(modifier = Modifier.weight(.5f))
 
+                    Button(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(1.5f),
+                        onClick = undo,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 0.dp)
+                    ) {Text("↩\uFE0F Undo")}
+
+                }
+            }
         }
     }
-
 }
 
 @Composable
@@ -366,12 +392,13 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(modifier = modifier.fillMaxSize()){
 
-        Spacer(Modifier.padding(12.dp))
+        Spacer(Modifier.padding(20.dp))
 
         Button(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            onClick = insertAnomalyEvent, //TODO: Lots of stuff
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03))
+            onClick = insertAnomalyEvent,
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03)),
+            shape = RoundedCornerShape(4.dp)
         ) {Text("Timestamp Anomaly")}
     }
 
@@ -393,12 +420,13 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(modifier = modifier.fillMaxSize()){
 
-        Spacer(Modifier.padding(12.dp))
+        Spacer(Modifier.padding(20.dp))
 
         Button(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            onClick = insertIncidentEvent, //TODO: Lots of stuff
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
+            onClick = insertIncidentEvent,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
+            shape = RoundedCornerShape(4.dp)
         ) {Text("Timestamp Incident")}
     }
 
@@ -406,6 +434,8 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
 @Composable
 fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
     val scheduleNavSelector = viewModel.scheduleNavSelector.intValue
     val lazyListState = rememberLazyListState()
@@ -415,7 +445,7 @@ fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
         Spacer(Modifier.padding(8.dp))
 
-        Row(){
+        Row(modifier = Modifier.weight(1.8f)){
             Column(modifier = Modifier.weight(1f)){
 
                 when (scheduleNavSelector){
@@ -429,9 +459,12 @@ fun ScheduleScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     }
                 }
             }
-
+            if(!isPortrait){
+                NewEventButtons(modifier = Modifier.weight(1f), viewModel = viewModel, lazyListState = lazyListState)
+            }
+        }
+        if(isPortrait){
             NewEventButtons(modifier = Modifier.weight(1f), viewModel = viewModel, lazyListState = lazyListState)
-
         }
     }
 }
@@ -454,6 +487,7 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
                 lazyListState.animateScrollToItem(index = lazyListState.layoutInfo.totalItemsCount - 1)
             }
         }
+        newEventText = ""
     }
 
     val delete: ()->Unit = {
@@ -476,6 +510,28 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
 
         Text("Add New Event", color = Color.White, fontWeight = FontWeight.ExtraBold)
 
+        Row(){
+            //add button
+            Button(
+                modifier = Modifier.weight(1.2f),
+                onClick = add,
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+            {Text("Add")}
+
+            Spacer(Modifier.weight(1f))
+
+            //delete All
+            Button(
+                modifier = Modifier.weight(1.2f),
+                onClick = deleteAll,
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+            {Text("Delete All")}
+        }
+
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = newEventText,
@@ -491,41 +547,19 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
         )
 
         Row(){
-            //add button
-            Button(
-                modifier = Modifier.weight(1f),
-                onClick = add,
-                shape = RoundedCornerShape(4.dp),
-                contentPadding = PaddingValues(horizontal = 0.dp)
-                )
-            {Text("Add")}
-
-            Spacer(Modifier.weight(1f))
-
-            //delete All
-            Button(
-                modifier = Modifier.weight(1f),
-                onClick = deleteAll,
-                shape = RoundedCornerShape(4.dp),
-                contentPadding = PaddingValues(horizontal = 0.dp)
-                )
-            {Text("Delete All")}
-        }
-
-        Row(){
             if (viewModel.selectedEvent.value != ""){
                 //delete button
                 Button(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1.2f),
                     onClick = delete,
                     shape = RoundedCornerShape(4.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp)
                 )
                 {Text("Delete Selected")}
             } else {
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1.2f))
             }
-            Spacer(Modifier.weight(2f))
+            Spacer(Modifier.weight(2.2f))
         }
 
         Spacer(Modifier.weight(1f))
@@ -687,10 +721,16 @@ fun FutureSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVie
 @Composable
 fun ScheduleDaySelector(viewModel: TocViewModel){
 
+    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+
     var scheduleNavSelector by remember{viewModel.scheduleNavSelector}
     val labels = listOf("Today's Events", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
-    Row(){
+    FlowRow(
+        modifier = Modifier.padding(end = 10.dp),
+        maxItemsInEachRow = if(isPortrait){4}else{10},
+        verticalArrangement = Arrangement.spacedBy((-8).dp)
+    ){
         //creates a button for current day + each day of the week, and gives them a scheduleNavSelector value 0 though 7
         labels.forEachIndexed{ index, label ->
             OutlinedButton(
@@ -699,11 +739,64 @@ fun ScheduleDaySelector(viewModel: TocViewModel){
                 colors = ButtonDefaults.buttonColors(containerColor = Color(if(scheduleNavSelector == index){0xff005ed1}else{0xff4f6178})),
                 border = BorderStroke(2.dp, if(scheduleNavSelector == index){Color.LightGray}else{Color.DarkGray}),
                 shape = RoundedCornerShape(4.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp)
+                contentPadding = PaddingValues(horizontal = 0.dp)
             ){
                 Text(label)
             }
         }
-        Spacer(Modifier.weight(0.25f))
+    }
+}
+
+@SuppressLint("MissingPermission")
+@Composable
+fun LocationUpdater(viewModel: TocViewModel){
+    val interval: Long = 10000
+    val fastestInterval: Long = 5000
+    val priority = Priority.PRIORITY_HIGH_ACCURACY
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val locationProvider = LocationServices.getFusedLocationProviderClient(LocalContext.current)
+
+    val locationCallback: LocationCallback = object : LocationCallback(){
+        override fun onLocationResult(result: LocationResult) {
+            result.lastLocation?.let { location ->
+                viewModel.updateLocation(location.latitude, location.longitude)
+            }
+        }
+    }
+
+    val locationRequest =
+        LocationRequest.Builder(priority, interval).apply {
+            setMinUpdateIntervalMillis(fastestInterval)
+            setMaxUpdates(Int.MAX_VALUE)
+            setWaitForAccurateLocation(false)
+        }.build()
+
+    DisposableEffect(lifecycleOwner, interval) {
+        val observer = LifecycleEventObserver { owner, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    // Start location updates
+                    locationProvider.requestLocationUpdates(
+                        locationRequest,
+                        locationCallback,
+                        Looper.getMainLooper()
+                    )
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    // Stop location updates
+                    locationProvider.removeLocationUpdates(locationCallback)
+                }
+                else -> {}
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            locationProvider.removeLocationUpdates(locationCallback)
+        }
     }
 }

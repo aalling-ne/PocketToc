@@ -77,3 +77,9 @@ data class ScheduledEvent(
 fun ScheduledEvent.toSecurityEvent() = SecurityEvent(
     name = name
 )
+
+data class EmergencyLocation(
+    val type: String, //police, fire, hospital
+    val name: String,
+    val location: Location
+)
