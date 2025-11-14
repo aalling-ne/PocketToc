@@ -216,7 +216,6 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
-
     val activity = LocalActivity.current as Activity
 
     DisposableEffect(Unit) {
@@ -228,14 +227,6 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
             activity.requestedOrientation = originalOrientation
         }
     }
-    /*
-    val locationProvider = LocationServices.getFusedLocationProviderClient(LocalContext.current)
-
-    locationProvider.lastLocation.addOnSuccessListener { location ->
-        if (location != null){
-            viewModel.updateLocation(location.latitude, location.longitude)
-        }
-    }*/
 
     LocationUpdater(viewModel)
 
@@ -247,9 +238,9 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
         Row(
             modifier = Modifier.weight(1.5f),
             horizontalArrangement = Arrangement.SpaceAround){
-            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Blue, serviceText = "POLICE", viewModel = viewModel)
-            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.Red, serviceText = "FIRE", viewModel = viewModel)
-            EmergencyNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), color = Color.White, serviceText = "HOSPITAL", fontColor = Color.Red, viewModel = viewModel)
+            EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 0)
+            EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 1)
+            EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 2)
         }
         Row(
             modifier = Modifier.weight(1f),
@@ -264,11 +255,41 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
 }
 
+
 @Composable
-fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontColor: Color = Color.White, serviceText: String, placeName: String = "Nearest Location", viewModel: TocViewModel){
+fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: TocViewModel, serviceType: Int){
 
     val location by viewModel.location.collectAsState()
     val baseLocation by viewModel.baseLocation.collectAsState()
+    val serviceLocation = viewModel.emergencyLocations[serviceType]
+    val distanceToServiceLocation = floatArrayOf(0f,0f,0f)
+    Location.distanceBetween(location.latitude, location.longitude, serviceLocation.location.latitude, serviceLocation.location.longitude, distanceToServiceLocation)
+    val distanceInMiles = if(location.latitude != 0.0){
+        "%.2f".format(distanceToServiceLocation[0]*0.00062137)
+    } else {
+        "[CALCULATING]"
+    }
+
+    val buttonColor = when (serviceType) {
+        0 -> Color.Blue
+        1 -> Color.Red
+        2 -> Color.White
+        else ->Color.Black //error
+    }
+
+    val textColor = when (serviceType) {
+        0 -> Color.White
+        1 -> Color.White
+        2 -> Color.Red
+        else ->Color.DarkGray //error
+    }
+
+    val serviceText = when (serviceType) {
+        0 -> "POLICE"
+        1 -> "FIRE"
+        2 -> "HOSPITAL"
+        else -> "ERROR"
+    }
 
     Card(modifier = modifier.fillMaxSize()){
 
@@ -280,16 +301,17 @@ fun EmergencyNavigationBlock(modifier: Modifier = Modifier, color: Color, fontCo
             Button(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(70.dp),
                 onClick = {}, //TODO: Navigate via Google Maps
-                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = fontColor),
+                colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = textColor),
                 shape = RoundedCornerShape(10.dp)
             ) {Text(text = serviceText, fontSize = 20.sp)}
-            Text("Navigate to $placeName")
-            Text("Distance: 4 miles\nETA: 6 Minutes")
+            Text("Navigate to:\n${serviceLocation.name}")
+            Text("Distance: $distanceInMiles Miles")
             Text(location.latitude.toString() + " " + location.longitude.toString())
             Text(baseLocation.latitude.toString() + " " + baseLocation.longitude.toString())
         }
     }
 }
+
 
 @Composable
 fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
