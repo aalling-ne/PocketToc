@@ -2,7 +2,6 @@ package com.example.pockettoc
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.location.Location
@@ -17,7 +16,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,12 +37,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -79,7 +78,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pockettoc.ui.theme.PocketTOCTheme
@@ -98,6 +96,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.TimeZone
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,6 +115,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    var navSelector by remember{viewModel.navSelector}
 
     val gpsCoursePermission = composePermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val gpsFinePermission = composePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -134,7 +136,7 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
         containerColor = Color.DarkGray) { innerPadding ->
         Row(modifier = Modifier.padding(innerPadding)){
 
-            var navSelector by remember{viewModel.navSelector}
+
 
             Column(
                 modifier = Modifier
@@ -167,7 +169,7 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
                 IconButton(onClick = {navSelector = 3}) {
                     Icon(
-                        Icons.Default.Favorite,
+                        Icons.Default.Share,
                         contentDescription = "icon",
                         tint = Color.White
                     )
@@ -177,7 +179,7 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
                 IconButton(onClick = {navSelector = 4}) {
                     Icon(
-                        Icons.Default.MailOutline,
+                        Icons.Default.Settings,
                         contentDescription = "icon",
                         tint = Color.White
                     )
@@ -230,31 +232,72 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     LocationUpdater(viewModel)
 
-    Column(
-        modifier = modifier.fillMaxSize().padding(end = 6.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Card(
+        modifier = Modifier.padding(end = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xffb3b3b3))
+    ){
+        Column(
+            modifier = modifier.fillMaxSize().padding(2.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally
         ){
-        Row(
-            modifier = Modifier.weight(1.5f),
-            horizontalArrangement = Arrangement.SpaceAround){
-            EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 0)
-            EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 1)
-            EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 2)
+            Row(
+                modifier = Modifier.weight(1.5f),
+                horizontalArrangement = Arrangement.SpaceAround){
+                EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 0)
+                EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 1)
+                EmergencyServiceNavigationBlock(modifier = Modifier.weight(1f).padding(2.dp), viewModel = viewModel, serviceType = 2)
+            }
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.SpaceAround){
+
+                ScheduledStopCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+                Column(Modifier.weight(1f)){
+                    AnomalyCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+                    TimeCard(Modifier.weight(0.5f).fillMaxWidth().padding(2.dp))
+                }
+                Column(Modifier.weight(1f)){
+                    IncidentCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+                    LocationCard(modifier = Modifier.weight(0.5f).fillMaxWidth().padding(2.dp), viewModel = viewModel)
+                }
+            }
         }
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.SpaceAround){
+    }
+}
 
-            ScheduledStopCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
-            AnomalyCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
-            IncidentCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
+@Composable
+fun TimeCard(modifier: Modifier = Modifier){
 
+    var currentTime by remember { mutableStateOf(Instant.now()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            currentTime = Instant.now()
+            delay(1000)
         }
     }
 
+    val timeFormat = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())}
+
+    Card(modifier){
+        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
+            Text(timeFormat.format(currentTime))
+        }
+    }
 }
 
+@Composable
+fun LocationCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val location = viewModel.location.collectAsState()
+
+    Card(modifier){
+        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
+            Text("${location.value.latitude} ${location.value.longitude}")
+        }
+    }
+}
 
 @Composable
 fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: TocViewModel, serviceType: Int){
@@ -297,21 +340,21 @@ fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: To
 
         Column(
             modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally){
+            horizontalAlignment = Alignment.CenterHorizontally,){
             Button(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(70.dp),
                 onClick = {}, //TODO: Navigate via Google Maps
                 colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = textColor),
                 shape = RoundedCornerShape(10.dp)
             ) {Text(text = serviceText, fontSize = 20.sp)}
-            Text("Navigate to:\n${serviceLocation.name}")
+            Text("Navigate to:")
+            Text(serviceLocation.name, fontWeight = FontWeight.Bold)
             Text("Distance: $distanceInMiles Miles")
             Text(location.latitude.toString() + " " + location.longitude.toString())
             Text(baseLocation.latitude.toString() + " " + baseLocation.longitude.toString())
         }
     }
 }
-
 
 @Composable
 fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
@@ -350,27 +393,34 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         viewModel.updateCurrentSecurityEvents(newReversedList.reversed())
     }
 
+    val buttonText: @Composable ()-> Unit = {
+        if (firstNonCompletedIndex != -1){
+            Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
+                Text("Next Scheduled Event:", fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 12.sp)
+                Text("${firstNonCompleted?.name}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp)
+                Text("Mark Event as Completed", fontSize = 16.sp)
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
+                Text("All Scheduled Events Completed", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+
     Card(modifier = modifier.fillMaxSize()){
 
         Box(Modifier.fillMaxWidth()){
-            if (firstNonCompletedIndex != -1){
-                Column(){
-                    Text("Next Scheduled Event:", modifier = Modifier.padding(start = 8.dp), fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 12.sp)
-                    Text("${firstNonCompleted?.name}", modifier = Modifier.padding(start = 12.dp), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp)
-                }
-            } else {
-                Text("   All Scheduled Events Completed\n ", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
-            }
 
             Column(){
-                Spacer(Modifier.padding(20.dp))
+                Spacer(modifier = Modifier.padding(6.dp))
 
                 Button(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 4.dp),
                     onClick = markFirstNonCompletedSecurityEvent,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xff06a600)),
-                    shape = RoundedCornerShape(4.dp)
-                ) {Text("Mark Event as Completed")}
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(if(firstNonCompletedIndex != -1){0xff06a600}else{0xff023d00})),
+                    shape = RoundedCornerShape(4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                ) {buttonText()}
 
                 Row(){
                     Button(
@@ -414,14 +464,14 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(modifier = modifier.fillMaxSize()){
 
-        Spacer(Modifier.padding(20.dp))
+        Spacer(Modifier.padding(6.dp))
 
         Button(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 4.dp),
             onClick = insertAnomalyEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03)),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Anomaly")}
+        ) {Text("Timestamp Anomaly", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)}
     }
 
 }
@@ -442,14 +492,14 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(modifier = modifier.fillMaxSize()){
 
-        Spacer(Modifier.padding(20.dp))
+        Spacer(Modifier.padding(6.dp))
 
         Button(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 4.dp),
             onClick = insertIncidentEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Incident")}
+        ) {Text("Timestamp Incident", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)}
     }
 
 }
