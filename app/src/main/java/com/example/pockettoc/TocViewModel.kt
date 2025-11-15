@@ -131,12 +131,6 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun reorderScheduledEvents(from: Int, to: Int) {
-        _localScheduled.value = _localScheduled.value.toMutableList().apply {
-            add(to, removeAt(from))
-        }
-    }
-
     fun reorderDayOfScheduledEvents(from: Int, to: Int) {
         _localDayOfScheduled.value = _localDayOfScheduled.value.toMutableList().apply {
             add(to, removeAt(from))
