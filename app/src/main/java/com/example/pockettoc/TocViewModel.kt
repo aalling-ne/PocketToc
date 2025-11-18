@@ -3,6 +3,7 @@ package com.example.pockettoc
 import android.app.Application
 import android.location.Location
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
@@ -21,6 +22,8 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: TocRepository = TocDatabase.getInstance(application)
         .tocDao()
         .let { TocRepository(it) }
+
+    val dayLabels = mutableStateListOf("Today's Events", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
     val navSelector = mutableIntStateOf(1)
     val scheduleNavSelector = mutableIntStateOf(0)

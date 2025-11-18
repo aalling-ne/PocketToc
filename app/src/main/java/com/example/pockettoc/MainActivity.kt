@@ -2,9 +2,11 @@ package com.example.pockettoc
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.location.Location
+import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -76,6 +78,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat.startActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -98,6 +101,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.TimeZone
+import androidx.core.net.toUri
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -205,11 +209,31 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                     when (navSelector) {
                         1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
                         2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
-                        3 -> Text("3 not implemented")
+                        3 -> EmailTest()
                         4 -> Text("4 not implemented")
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun EmailTest(){
+
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_EMAIL, arrayOf("a.squared.alling@gmail.com"))
+        putExtra(Intent.EXTRA_SUBJECT, "Event Lists Export")
+        putExtra(Intent.EXTRA_TEXT, "Please find attached...")
+        //putExtra(Intent.EXTRA_STREAM, fileUri)
+    }
+
+    val context = LocalContext.current
+
+    Column(modifier = Modifier.fillMaxSize()){
+        Button(onClick = {context.startActivity(Intent.createChooser(intent, "Send Email"))}){
+            Text("Send Email")
         }
     }
 }
@@ -278,11 +302,9 @@ fun TimeCard(modifier: Modifier = Modifier){
         }
     }
 
-    val timeFormat = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())}
-
     Card(modifier){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-            Text(timeFormat.format(currentTime))
+            Text(TimeFormatters.military24HourWithDateAndTimezone.format(currentTime))
         }
     }
 }
@@ -334,24 +356,31 @@ fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: To
         else -> "ERROR"
     }
 
+    //ToDO: navigate based on URI from Google Places API
+    val googleMapsUri = "google.navigation:q=${serviceLocation.location.latitude},${serviceLocation.location.longitude}&mode=d".toUri()
+    val intent = Intent(Intent.ACTION_VIEW, googleMapsUri)
+    intent.setPackage("com.google.android.apps.maps")
+    val context = LocalContext.current
+
     Card(modifier = modifier.fillMaxSize()){
 
         Spacer(modifier = Modifier.padding(6.dp))
 
         Column(
             modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,){
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ){
             Button(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(70.dp),
-                onClick = {}, //TODO: Navigate via Google Maps
+                onClick = {context.startActivity(intent)},
                 colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = textColor),
                 shape = RoundedCornerShape(10.dp)
             ) {Text(text = serviceText, fontSize = 20.sp)}
             Text("Navigate to:")
             Text(serviceLocation.name, fontWeight = FontWeight.Bold)
             Text("Distance: $distanceInMiles Miles")
-            Text(location.latitude.toString() + " " + location.longitude.toString())
-            Text(baseLocation.latitude.toString() + " " + baseLocation.longitude.toString())
+            //Text(location.latitude.toString() + " " + location.longitude.toString())
+            //Text(baseLocation.latitude.toString() + " " + baseLocation.longitude.toString())
         }
     }
 }
@@ -721,10 +750,12 @@ fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVi
                             )
                             Text(it.name, Modifier.padding(horizontal = 8.dp))
                             if(it.completed){
+                                /*
                                 val localDateTime = it.timeCompleted?.atZone(ZoneId.systemDefault())?.toLocalDateTime()
                                 val timeFormatter = DateTimeFormatter.ofPattern("hhmm:ss")
                                 val formattedText = localDateTime?.format(timeFormatter)
-                                Text(text = formattedText.toString())
+                                Text(text = formattedText.toString())*/
+                                Text(TimeFormatters.military24HourTimeOnly.format(it.timeCompleted))
                             }
                         }
                     }
@@ -796,7 +827,7 @@ fun ScheduleDaySelector(viewModel: TocViewModel){
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
     var scheduleNavSelector by remember{viewModel.scheduleNavSelector}
-    val labels = listOf("Today's Events", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    val labels = remember{viewModel.dayLabels}
 
     FlowRow(
         modifier = Modifier.padding(end = 10.dp),
