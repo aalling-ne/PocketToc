@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.location.Location
-import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import androidx.activity.ComponentActivity
@@ -49,7 +48,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -81,7 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat.startActivity
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -100,11 +98,7 @@ import my.nanihadesuka.compose.ScrollbarSettings
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.TimeZone
-import androidx.core.net.toUri
+import kotlin.math.max
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -586,7 +580,7 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
             viewModel.updateScheduledSecurityEvents(scheduledEvents + ScheduledEvent(name = newEventText, dayOfWeek = dayOfWeek))
             coroutineScope.launch{
                 delay(50)
-                lazyListState.animateScrollToItem(index = lazyListState.layoutInfo.totalItemsCount - 1)
+                lazyListState.animateScrollToItem(max(lazyListState.layoutInfo.totalItemsCount - 1, 0))
             }
         }
         newEventText = ""
@@ -705,7 +699,7 @@ fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVi
     LaunchedEffect(currentSecurityEvents) {
         if (currentSecurityEvents.size > lazyListItemSize) {
             delay(100)
-            lazyListState.animateScrollToItem(lazyListState.layoutInfo.totalItemsCount - 1)
+            lazyListState.animateScrollToItem(max(lazyListState.layoutInfo.totalItemsCount - 1, 0))
         }
         lazyListItemSize = currentSecurityEvents.size
     }
