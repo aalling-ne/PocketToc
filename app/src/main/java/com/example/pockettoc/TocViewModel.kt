@@ -23,7 +23,7 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         .tocDao()
         .let { TocRepository(it) }
 
-    val dayLabels = mutableStateListOf("Today's Events", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    //val dayLabels = mutableStateListOf("Today's Events", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
     val navSelector = mutableIntStateOf(1)
     val scheduleNavSelector = mutableIntStateOf(0)
@@ -33,10 +33,14 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     private val _localEvents = MutableStateFlow<List<SecurityEvent>>(emptyList())
     private val _localScheduled = MutableStateFlow<List<ScheduledEvent>>(emptyList())
     private val _localDayOfScheduled = MutableStateFlow<List<ScheduledEvent>>(emptyList())
+    private val _appSettings = MutableStateFlow<AppSettings>(AppSettings())
 
     val currentSecurityEvents: StateFlow<List<SecurityEvent>> = _localEvents
     val scheduledEvents: StateFlow<List<ScheduledEvent>> = _localScheduled
     val scheduledDayOfEvents: StateFlow<List<ScheduledEvent>> = _localDayOfScheduled
+    val appSettings: StateFlow<AppSettings> = _appSettings
+
+    //val dayLabels = listOf("Today's Events", appSettings.value.label1, appSettings.value.label2, appSettings.value.label3, appSettings.value.label4, appSettings.value.label5, appSettings.value.label6, appSettings.value.label7)
 
     private val _location = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
     val baseLocation = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
@@ -51,6 +55,11 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
 
 
     init{
+
+        //initialize appSettings if never set before
+        viewModelScope.launch {
+            repository.initializeSettings()
+        }
 
         viewModelScope.launch {
             repository.getCurrentSecurityEventsFlow()
@@ -81,6 +90,14 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
         }
+
+        viewModelScope.launch {
+            repository.getAppSettingsFlow()
+                .collect { settings ->
+                    _appSettings.value = settings
+                }
+        }
+
     }
 
     fun deselectEvent(){
@@ -147,8 +164,14 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
             baseLocation.value = Location(null).apply{latitude = lat; longitude = long}
             //ToDo: Trigger effects for new area
         }
-
         _location.value = Location(null).apply{latitude = lat; longitude = long}
+    }
+
+    fun updateAppSettings(newAppSettings: AppSettings){
+        viewModelScope.launch{
+            repository.updateAppSettings(newAppSettings)
+
+        }
     }
 
 }

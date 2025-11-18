@@ -9,6 +9,7 @@ class TocRepository(private val dao: TocDao) {
 
     private val coroutineScope = CoroutineScope(Dispatchers.Main)
 
+    //security events
     fun getCurrentSecurityEventsFlow(): Flow<List<SecurityEventEntity>> =
         dao.getCurrentSecurityEventsFlow()
 
@@ -19,6 +20,7 @@ class TocRepository(private val dao: TocDao) {
         }
     }
 
+    //scheduled events
     fun getScheduledEventsFlow(): Flow<List<ScheduledEvent>> =
         dao.getScheduledEventsFlow()
 
@@ -33,6 +35,22 @@ class TocRepository(private val dao: TocDao) {
         }
     }
 
+    //app settings
+    fun getAppSettingsFlow(): Flow<AppSettings> =
+        dao.getAppSettingsFlow()
 
+    fun updateAppSettings(appSettings: AppSettings){
+        coroutineScope.launch(Dispatchers.IO) {
+            dao.updateAppSettings(appSettings)
+        }
+    }
+
+    fun initializeSettings(){
+        coroutineScope.launch(Dispatchers.IO){
+            if(dao.hasSettings() == 0){
+                dao.updateAppSettings(AppSettings())
+            }
+        }
+    }
 
 }

@@ -1,5 +1,6 @@
 package com.example.pockettoc
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -48,12 +49,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -108,9 +111,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PocketTOCTheme {
-                BaseScreen(viewModel = viewModel())
-            }
+            BaseScreen(viewModel = viewModel())
         }
     }
 }
@@ -122,100 +123,100 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     var navSelector by remember{viewModel.navSelector}
 
-    val gpsCoursePermission = composePermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
-    val gpsFinePermission = composePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    val gpsCoursePermission = composePermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+    val gpsFinePermission = composePermission(Manifest.permission.ACCESS_FINE_LOCATION)
 
     val focusManager = LocalFocusManager.current
 
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            /*.clickable(
-                indication = null, onClick = { viewModel.deselectEvent() },
-                interactionSource = remember { MutableInteractionSource() }
-            )*/
-            .pointerInput(Unit){
-                detectTapGestures(onTap = { focusManager.clearFocus(); viewModel.deselectEvent() })
-            },
-        containerColor = Color.DarkGray) { innerPadding ->
-        Row(modifier = Modifier.padding(innerPadding)){
+    val appSettings by viewModel.appSettings.collectAsState()
 
+    PocketTOCTheme(/*darkTheme = appSettings.theme == "dark"*/) {
+        Scaffold(
+            modifier = modifier
+                .fillMaxSize()
+                .pointerInput(Unit){
+                    detectTapGestures(onTap = { focusManager.clearFocus(); viewModel.deselectEvent() })
+                },
+            containerColor = Color.DarkGray) { innerPadding ->
+            Row(modifier = Modifier.padding(innerPadding)){
 
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .width(60.dp)
+                        .background(Color.DarkGray)
+                        .padding(horizontal = 0.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
 
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(60.dp)
-                    .background(Color.DarkGray)
-                    .padding(horizontal = 0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+                    IconButton(onClick = {navSelector = 1}) {
+                        Icon(
+                            Icons.Default.Home,
+                            contentDescription = "icon",
+                            tint = Color.White
+                        )
+                    }
 
-                IconButton(onClick = {navSelector = 1}) {
-                    Icon(
-                        Icons.Default.Home,
-                        contentDescription = "icon",
-                        tint = Color.White
-                    )
+                    Spacer(Modifier.padding(6.dp))
+
+                    IconButton(onClick = {navSelector = 2}) {
+                        Icon(
+                            Icons.Default.DateRange,
+                            contentDescription = "icon",
+                            tint = Color.White
+                        )
+                    }
+
+                    Spacer(Modifier.padding(6.dp))
+
+                    IconButton(onClick = {navSelector = 3}) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = "icon",
+                            tint = Color.White
+                        )
+                    }
+
+                    Spacer(Modifier.padding(6.dp))
+
+                    IconButton(onClick = {navSelector = 4}) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = "icon",
+                            tint = Color.White
+                        )
+                    }
+
+                    Spacer(Modifier.weight(1f))
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally){
+                        Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
+                        Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
+                    }
+
                 }
 
-                Spacer(Modifier.padding(6.dp))
-
-                IconButton(onClick = {navSelector = 2}) {
-                    Icon(
-                        Icons.Default.DateRange,
-                        contentDescription = "icon",
-                        tint = Color.White
-                    )
-                }
-
-                Spacer(Modifier.padding(6.dp))
-
-                IconButton(onClick = {navSelector = 3}) {
-                    Icon(
-                        Icons.Default.Share,
-                        contentDescription = "icon",
-                        tint = Color.White
-                    )
-                }
-
-                Spacer(Modifier.padding(6.dp))
-
-                IconButton(onClick = {navSelector = 4}) {
-                    Icon(
-                        Icons.Default.Settings,
-                        contentDescription = "icon",
-                        tint = Color.White
-                    )
-                }
-
-                Spacer(Modifier.weight(1f))
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally){
-                    Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
-                    Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
-                }
-
-            }
-
-            if (!gpsCoursePermission.isGranted){
-                gpsCoursePermission.request()
-                Text("Please enable Location permissions in your device settings.")
-            } else {
-                if (!gpsFinePermission.isGranted) {
-                    gpsFinePermission.request()
+                if (!gpsCoursePermission.isGranted){
+                    gpsCoursePermission.request()
                     Text("Please enable Location permissions in your device settings.")
                 } else {
-                    when (navSelector) {
-                        1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
-                        2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
-                        3 -> EmailTest()
-                        4 -> Text("4 not implemented")
+                    if (!gpsFinePermission.isGranted) {
+                        gpsFinePermission.request()
+                        Text("Please enable Location permissions in your device settings.")
+                    } else {
+                        when (navSelector) {
+                            1 -> MainScreen(modifier = Modifier, viewModel = viewModel)
+                            2 -> ScheduleScreen(modifier = Modifier, viewModel = viewModel)
+                            3 -> EmailTest()
+                            4 -> SettingsScreen(viewModel = viewModel)
+                        }
                     }
                 }
             }
         }
     }
+
+
 }
 
 @Composable
@@ -827,7 +828,16 @@ fun ScheduleDaySelector(viewModel: TocViewModel){
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
     var scheduleNavSelector by remember{viewModel.scheduleNavSelector}
-    val labels = remember{viewModel.dayLabels}
+    val labels = remember{listOf(
+        "Today's Events",
+        viewModel.appSettings.value.label1,
+        viewModel.appSettings.value.label2,
+        viewModel.appSettings.value.label3,
+        viewModel.appSettings.value.label4,
+        viewModel.appSettings.value.label5,
+        viewModel.appSettings.value.label6,
+        viewModel.appSettings.value.label7,
+    )}
 
     FlowRow(
         modifier = Modifier.padding(end = 10.dp),
@@ -901,5 +911,161 @@ fun LocationUpdater(viewModel: TocViewModel){
             lifecycleOwner.lifecycle.removeObserver(observer)
             locationProvider.removeLocationUpdates(locationCallback)
         }
+    }
+}
+
+@Composable
+fun SettingsScreen(viewModel: TocViewModel){
+    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+
+    Column {
+        Text(
+            "App Settings",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+
+        if (isPortrait) {
+            Column() {
+                LabelSettings(viewModel)
+                Spacer(Modifier.padding(10.dp))
+                UserSettings(viewModel)
+            }
+        } else {
+            Row() {
+                LabelSettings(viewModel)
+                Spacer(Modifier.padding(10.dp))
+                UserSettings(viewModel)
+            }
+        }
+    }
+}
+
+@Composable
+fun UserSettings(viewModel: TocViewModel){
+    val appSettings by viewModel.appSettings.collectAsState()
+    var editEmail by remember{mutableStateOf(false)}
+    var email by remember{mutableStateOf(appSettings.defaultEmail)}
+    var theme by remember{mutableStateOf(appSettings.theme)}
+
+    val changeTheme: (String)->Unit = { currentTheme ->
+        if(currentTheme == "dark"){
+            viewModel.updateAppSettings(appSettings.copy(theme = "light"))
+        } else {
+            viewModel.updateAppSettings(appSettings.copy(theme = "dark"))
+        }
+    }
+
+    Column(){
+        Button(
+            modifier = Modifier.width(200.dp),
+            onClick = {editEmail = !editEmail},
+            shape = RoundedCornerShape(4.dp),
+        ){Text(if(!editEmail){"Edit Default Email"}else{"Set Default Email"})}
+
+        TextField(
+            enabled = editEmail,
+            value = email,
+            onValueChange = {
+                email = it
+                viewModel.updateAppSettings(appSettings.copy(defaultEmail = email))
+            },
+        )
+
+        Spacer(Modifier.padding(10.dp))
+
+        Button(
+            modifier = Modifier.width(200.dp),
+            onClick = {changeTheme(appSettings.theme)},
+            shape = RoundedCornerShape(4.dp),
+        ){Text(if(appSettings.theme == "dark"){"Change to Light Theme"}else{"Change to Dark Theme"})}
+    }
+}
+
+@Composable
+fun LabelSettings(viewModel: TocViewModel){
+    val appSettings by viewModel.appSettings.collectAsState()
+    val maxCharacters = 10
+    var editLabels by remember{mutableStateOf(false)}
+
+    var day1 by remember{mutableStateOf(appSettings.label1)}
+    var day2 by remember{mutableStateOf(appSettings.label2)}
+    var day3 by remember{mutableStateOf(appSettings.label3)}
+    var day4 by remember{mutableStateOf(appSettings.label4)}
+    var day5 by remember{mutableStateOf(appSettings.label5)}
+    var day6 by remember{mutableStateOf(appSettings.label6)}
+    var day7 by remember{mutableStateOf(appSettings.label7)}
+
+    Column(){
+        Button(
+            modifier = Modifier.width(200.dp),
+            onClick = {editLabels = !editLabels},
+            shape = RoundedCornerShape(4.dp),
+        ){Text(if(!editLabels){"Edit Day Labels"}else{"Stop Editing Labels"})}
+
+        TextField(
+            enabled = editLabels,
+            value = day1,
+            onValueChange = {
+                if (it.length <= maxCharacters){day1 = it}
+                viewModel.updateAppSettings(appSettings.copy(label1 = day1))
+            },
+        )
+
+        TextField(
+            enabled = editLabels,
+            value = day2,
+            onValueChange = {
+                if (it.length <= maxCharacters){day2 = it}
+                viewModel.updateAppSettings(appSettings.copy(label2 = day2))
+            },
+        )
+
+        TextField(
+            enabled = editLabels,
+            value = day3,
+            onValueChange = {
+                if (it.length <= maxCharacters){day3 = it}
+                viewModel.updateAppSettings(appSettings.copy(label3 = day3))
+            },
+        )
+
+        TextField(
+            enabled = editLabels,
+            value = day4,
+            onValueChange = {
+                if (it.length <= maxCharacters){day4 = it}
+                viewModel.updateAppSettings(appSettings.copy(label4 = day4))
+            },
+        )
+
+        TextField(
+            enabled = editLabels,
+            value = day5,
+            onValueChange = {
+                if (it.length <= maxCharacters){day5 = it}
+                viewModel.updateAppSettings(appSettings.copy(label5 = day5))
+            },
+        )
+
+        TextField(
+            enabled = editLabels,
+            value = day6,
+            onValueChange = {
+                if (it.length <= maxCharacters){day6 = it}
+                viewModel.updateAppSettings(appSettings.copy(label6 = day6))
+            },
+        )
+
+        TextField(
+            enabled = editLabels,
+            value = day7,
+            onValueChange = {
+                if (it.length <= maxCharacters){day7 = it}
+                viewModel.updateAppSettings(appSettings.copy(label7 = day7))
+            },
+        )
+
     }
 }

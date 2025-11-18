@@ -45,4 +45,15 @@ interface TocDao {
     @Query("DELETE FROM scheduled_events")
     fun deleteAllScheduled()
 
+
+    //Commands for settings
+    @Query("SELECT * FROM app_settings")
+    fun getAppSettingsFlow(): Flow<AppSettings>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun updateAppSettings(appSettings: AppSettings)
+
+    @Query("SELECT COUNT(*) FROM app_settings")
+    fun hasSettings(): Int
+
 }

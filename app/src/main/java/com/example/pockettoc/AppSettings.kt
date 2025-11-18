@@ -18,5 +18,7 @@ data class AppSettings(
     val label6: String = "Friday",
     val label7: String = "Saturday",
 
-    val timeFormat: String = "MilitaryLocal"
+    val timeFormat: String = "MilitaryLocal",
+
+    val defaultEmail: String = ""
 )
