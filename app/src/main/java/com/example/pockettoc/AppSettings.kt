@@ -20,5 +20,7 @@ data class AppSettings(
 
     val timeFormat: String = "MilitaryLocal",
 
-    val defaultEmail: String = ""
+    val defaultEmail: String = "",
+
+    val displayNotes: Boolean = false
 )

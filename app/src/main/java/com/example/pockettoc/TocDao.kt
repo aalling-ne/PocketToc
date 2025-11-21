@@ -29,7 +29,7 @@ interface TocDao {
     fun deleteSecurityEvent(event: SecurityEventEntity)
 
     @Update
-    fun upDateSecurityEvent(event: SecurityEventEntity)
+    fun updateSecurityEvent(event: SecurityEventEntity)
 
 
     //Commands for managing daily scheduled events
@@ -44,6 +44,17 @@ interface TocDao {
 
     @Query("DELETE FROM scheduled_events")
     fun deleteAllScheduled()
+
+
+    //commands for historical events
+    @Query("SELECT * FROM historical_events")
+    fun getHistoricalEventsFlow(): Flow<List<HistoricalEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAllHistoricalEvents(events: List<HistoricalEventEntity>)
+
+    @Query("DELETE FROM historical_events")
+    fun deleteAllHistoricalEvents()
 
 
     //Commands for settings

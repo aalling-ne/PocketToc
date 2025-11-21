@@ -20,6 +20,12 @@ class TocRepository(private val dao: TocDao) {
         }
     }
 
+    fun updateSecurityEvent(event: SecurityEventEntity){
+        coroutineScope.launch(Dispatchers.IO) {
+            dao.updateSecurityEvent(event)
+        }
+    }
+
     //scheduled events
     fun getScheduledEventsFlow(): Flow<List<ScheduledEvent>> =
         dao.getScheduledEventsFlow()
@@ -32,6 +38,23 @@ class TocRepository(private val dao: TocDao) {
         coroutineScope.launch(Dispatchers.IO) {
             dao.deleteAllScheduled()
             dao.insertAllScheduled(events)
+        }
+    }
+
+    //historical events
+    fun getHistoricalEventsFlow() : Flow<List<HistoricalEventEntity>> {
+        return dao.getHistoricalEventsFlow()
+    }
+
+    fun insertHistoricalEventEntities(events: List<HistoricalEventEntity>){
+        coroutineScope.launch(context = Dispatchers.IO) {
+            dao.insertAllHistoricalEvents(events)
+        }
+    }
+
+    fun deleteAllHistoricalEvents() {
+        coroutineScope.launch(context = Dispatchers.IO) {
+            dao.deleteAllHistoricalEvents()
         }
     }
 
