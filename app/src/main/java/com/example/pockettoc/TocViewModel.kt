@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,13 +35,13 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     private val _localScheduled = MutableStateFlow<List<ScheduledEvent>>(emptyList())
     private val _localDayOfScheduled = MutableStateFlow<List<ScheduledEvent>>(emptyList())
     private val _appSettings = MutableStateFlow<AppSettings>(AppSettings())
+    private val _historicalEvents = MutableStateFlow<List<SecurityEvent>>(emptyList())
 
     val currentSecurityEvents: StateFlow<List<SecurityEvent>> = _localEvents
     val scheduledEvents: StateFlow<List<ScheduledEvent>> = _localScheduled
     val scheduledDayOfEvents: StateFlow<List<ScheduledEvent>> = _localDayOfScheduled
     val appSettings: StateFlow<AppSettings> = _appSettings
-
-    //val dayLabels = listOf("Today's Events", appSettings.value.label1, appSettings.value.label2, appSettings.value.label3, appSettings.value.label4, appSettings.value.label5, appSettings.value.label6, appSettings.value.label7)
+    val historicalEvents: StateFlow<List<SecurityEvent>> = _historicalEvents
 
     private val _location = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
     val baseLocation = MutableStateFlow<Location>(Location(null).apply{latitude = 0.0; longitude = 0.0})
@@ -55,7 +56,6 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
 
 
     init{
-
         //initialize appSettings if never set before
         viewModelScope.launch {
             repository.initializeSettings()
@@ -95,6 +95,14 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
             repository.getAppSettingsFlow()
                 .collect { settings ->
                     _appSettings.value = settings
+                }
+        }
+
+        viewModelScope.launch {
+            repository.getHistoricalEventsFlow()
+                .map { entities -> entities.map { it.toDomainObject() } }
+                .collect {dbHistoricalEvents ->
+                    _historicalEvents.value = dbHistoricalEvents
                 }
         }
 
@@ -139,6 +147,12 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateSecurityEvent(event: SecurityEvent){
+        viewModelScope.launch {
+            repository.updateSecurityEvent(event.toEntity())
+        }
+    }
+
     fun reorderSecurityEvents(from: Int, to: Int) {
         _localEvents.value = _localEvents.value.toMutableList().apply {
             add(to, removeAt(from))
@@ -171,6 +185,18 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch{
             repository.updateAppSettings(newAppSettings)
 
+        }
+    }
+
+    fun insertHistoricalEvents(events: List<SecurityEvent>){
+        viewModelScope.launch{
+            repository.insertHistoricalEventEntities(events.map{it.toHistoricalEntity()})
+        }
+    }
+
+    fun deleteAllHistoricalEvents(){
+        viewModelScope.launch {
+            repository.deleteAllHistoricalEvents()
         }
     }
 

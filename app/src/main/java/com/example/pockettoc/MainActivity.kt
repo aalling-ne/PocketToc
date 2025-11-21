@@ -17,10 +17,12 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowColumn
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,6 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -602,6 +606,40 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
         }
     }
 
+    var showCompleteDayOrOverwriteDialog by remember{mutableStateOf(false)}
+    var copyToTodaysEventsText by remember{mutableStateOf("Copy to Today's Events")}
+    var completeDayText by remember{mutableStateOf("Complete Day")}
+    var copyEventsTrigger by remember{mutableIntStateOf(0)}
+    LaunchedEffect(copyEventsTrigger) {
+        if(copyEventsTrigger > 0){
+            copyToTodaysEventsText = "Events Copied ✔\uFE0F"
+            completeDayText = "Completed - Events Saved ✔\uFE0F"
+            delay(2000)
+            copyToTodaysEventsText = "Copy to Today's Events"
+            completeDayText = "Complete Day"
+        }
+    }
+    val onDismissRequestCopied: () -> Unit = {
+        showCompleteDayOrOverwriteDialog = false
+        copyEventsTrigger++
+    }
+    val onDismissRequestNotCopied: () -> Unit = {
+        showCompleteDayOrOverwriteDialog = false
+    }
+
+    val copyToTodaysEvents: () -> Unit = {
+        if (currentSecurityEvents.isEmpty()){
+            viewModel.updateCurrentSecurityEvents(scheduledEvents.filter{it.dayOfWeek == dayOfWeek}.map {item -> item.toSecurityEvent()})
+            copyEventsTrigger++
+        } else {
+            showCompleteDayOrOverwriteDialog = true
+        }
+    }
+
+    if (showCompleteDayOrOverwriteDialog){
+        CompleteDayOrOverwriteDialog(onDismissRequestCopied, onDismissRequestNotCopied, viewModel)
+    }
+
     Column(modifier = modifier.padding(end = 30.dp)){
 
         Text("Add New Event", color = Color.White, fontWeight = FontWeight.ExtraBold)
@@ -642,6 +680,8 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
             )
         )
 
+        Spacer(Modifier.padding(4.dp))
+
         Row(){
             if (viewModel.selectedEvent.value != ""){
                 //delete button
@@ -661,14 +701,74 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
         Spacer(Modifier.weight(1f))
 
         Row(){
-            if (dayOfWeek != 0){
+            if (dayOfWeek == 0 && (currentSecurityEvents.isNotEmpty() || completeDayText != "Complete Day")){
                 Button(
                     modifier = Modifier.weight(1f),
-                    onClick = {viewModel.updateCurrentSecurityEvents(scheduledEvents.filter{it.dayOfWeek == dayOfWeek}.map {item -> item.toSecurityEvent()})},
+                    onClick = {
+                        copyEventsTrigger++
+                        viewModel.insertHistoricalEvents(currentSecurityEvents)
+                        //ToDo: Prompt export
+                        viewModel.updateCurrentSecurityEvents(emptyList())
+                    },
                     shape = RoundedCornerShape(4.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp)
                 )
-                {Text("Copy to Today's Events [OVERWRITES]")}
+                {Text(completeDayText)}
+            }
+            if (dayOfWeek != 0) {
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = copyToTodaysEvents,
+                    shape = RoundedCornerShape(4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+                {Text(copyToTodaysEventsText)}
+            }
+        }
+    }
+}
+
+@Composable
+fun CompleteDayOrOverwriteDialog(onDismissRequestCopied: ()-> Unit, onDismissRequestNotCopied: ()->Unit, viewModel: TocViewModel){
+
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val scheduledEvents by viewModel.scheduledEvents.collectAsState()
+    val dayOfWeek by viewModel.scheduleNavSelector
+
+    Dialog(onDismissRequest = onDismissRequestNotCopied){
+        Card(modifier = Modifier.fillMaxWidth().heightIn(200.dp).padding(20.dp)){
+            Column(modifier = Modifier.fillMaxWidth().heightIn(200.dp), verticalArrangement = Arrangement.Center){
+                Row(){
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        modifier = Modifier.weight(1f).padding(8.dp),
+                        onClick =  onDismissRequestNotCopied,
+                        shape = RoundedCornerShape(4.dp)
+                    ) {Text("Cancel")}
+                }
+
+                //Spacer(Modifier.weight(1f))
+
+                Button(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    onClick =  {
+                        viewModel.insertHistoricalEvents(currentSecurityEvents)
+                        viewModel.updateCurrentSecurityEvents(scheduledEvents.filter{it.dayOfWeek == dayOfWeek}.map {item -> item.toSecurityEvent()})
+                        onDismissRequestCopied()
+                               },
+                    shape = RoundedCornerShape(4.dp)
+                ) {Text("Complete Current Day\nand Copy Events")}
+
+                Button(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    onClick =  {
+                        viewModel.updateCurrentSecurityEvents(scheduledEvents.filter{it.dayOfWeek == dayOfWeek}.map {item -> item.toSecurityEvent()})
+                        onDismissRequestCopied()
+                               },
+                    shape = RoundedCornerShape(4.dp)
+                ) {Text("Do Not Complete Current Day\n⚠\uFE0FOverwrite Existing Events⚠\uFE0F")}
+
+
             }
         }
     }
@@ -677,12 +777,15 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
 @Composable
 fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val appSettings by viewModel.appSettings.collectAsState()
     var selectedEvent by remember{viewModel.selectedEvent}
     val lazyListState = rememberLazyListState()
     val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
         viewModel.reorderSecurityEvents(from.index, to.index)
     }
     var lazyListItemSize by remember{mutableIntStateOf(0)}
+    var showEventUpdaterDialog by remember{mutableStateOf(false)}
+    var eventUpdaterSecurityEvent by remember{mutableStateOf(SecurityEvent(name = "PLACEHOLDER"))}
 
     val eventColor: (SecurityEvent) -> Color = {
         if (it.eventPriority == EventPriority.INCIDENT) {
@@ -702,6 +805,10 @@ fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVi
             lazyListState.animateScrollToItem(max(lazyListState.layoutInfo.totalItemsCount - 1, 0))
         }
         lazyListItemSize = currentSecurityEvents.size
+    }
+
+    if(showEventUpdaterDialog){
+        SecurityEventUpdaterDialog(event = eventUpdaterSecurityEvent, onDismissRequest = {showEventUpdaterDialog = false}, viewModel = viewModel)
     }
 
     LazyColumnScrollbar(
@@ -728,33 +835,78 @@ fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVi
                         modifier = Modifier.draggableHandle(
                             onDragStarted = {viewModel.startDragging()},
                             onDragStopped = {viewModel.stopDragging()},
-                        ).fillMaxWidth()
-                            .clickable(onClick = {selectedEvent = it.id}),
+                        )
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = {selectedEvent = it.id},
+                                onLongClick = {
+                                    eventUpdaterSecurityEvent = it
+                                    showEventUpdaterDialog = !showEventUpdaterDialog
+                                }
+                            )
+                    ,
                         shadowElevation = elevation,
                         color = eventColor(it),
                         shape = RoundedCornerShape(4.dp),
                         border = BorderStroke(if(it.id == selectedEvent){3.dp}else{0.dp}, Color(0xff005ed1))
                     ) {
-                        Row(modifier = Modifier,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                modifier = Modifier.padding(8.dp).size(16.dp),
-                                imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
-                                contentDescription = "Reorder"
-                            )
-                            Text(it.name, Modifier.padding(horizontal = 8.dp))
-                            if(it.completed){
-                                /*
-                                val localDateTime = it.timeCompleted?.atZone(ZoneId.systemDefault())?.toLocalDateTime()
-                                val timeFormatter = DateTimeFormatter.ofPattern("hhmm:ss")
-                                val formattedText = localDateTime?.format(timeFormatter)
-                                Text(text = formattedText.toString())*/
-                                Text(TimeFormatters.military24HourTimeOnly.format(it.timeCompleted))
+                        Column(verticalArrangement = Arrangement.Top, horizontalAlignment = Alignment.Start){
+                            Row(modifier = Modifier,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    modifier = Modifier.padding(8.dp).size(16.dp),
+                                    imageVector = ImageVector.vectorResource(id = R.drawable.drag_handle_vertical),
+                                    contentDescription = "Reorder"
+                                )
+                                Text(it.name, Modifier.padding(horizontal = 8.dp))
+                                if(it.completed){
+                                    Text(TimeFormatters.military24HourTimeOnly.format(it.timeCompleted))
+                                }
+                            }
+                            if(appSettings.displayNotes && it.notes != ""){
+                                Text(modifier = Modifier.padding(start = 8.dp), text = "Notes: ${it.notes}")
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun SecurityEventUpdaterDialog(event: SecurityEvent, onDismissRequest: ()-> Unit, viewModel: TocViewModel){
+
+    var eventName by remember{mutableStateOf(event.name)}
+    var eventNotes by remember{mutableStateOf(event.notes)}
+
+    Dialog(onDismissRequest = onDismissRequest){
+        Card(modifier = Modifier.fillMaxSize().padding(20.dp)){
+            Column(){
+                OutlinedTextField(
+                    modifier = Modifier.padding(8.dp),
+                    value = eventName,
+                    onValueChange = {
+                        eventName = it
+                        viewModel.updateSecurityEvent(event.copy(name = eventName, notes = eventNotes))
+                    },
+                    label = {Text("Event Name")}
+                )
+                OutlinedTextField(
+                    modifier = Modifier.padding(8.dp).weight(1f),
+                    value = eventNotes,
+                    onValueChange = {
+                        eventNotes = it
+                        viewModel.updateSecurityEvent(event.copy(name = eventName, notes = eventNotes))
+                    },
+                    label = {Text("Event Notes")}
+                )
+                Button(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    onClick =  onDismissRequest,
+                    shape = RoundedCornerShape(4.dp)
+                ) {Text("Return")}
             }
         }
     }
@@ -912,14 +1064,17 @@ fun LocationUpdater(viewModel: TocViewModel){
 fun SettingsScreen(viewModel: TocViewModel){
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
 
-    Column {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text(
             "App Settings",
             color = Color.White,
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold
         )
-
+        Spacer(Modifier.weight(1f))
         if (isPortrait) {
             Column() {
                 LabelSettings(viewModel)
@@ -933,6 +1088,7 @@ fun SettingsScreen(viewModel: TocViewModel){
                 UserSettings(viewModel)
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -951,29 +1107,49 @@ fun UserSettings(viewModel: TocViewModel){
         }
     }
 
-    Column(){
+    Column(modifier = Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)){
+
+        Column{
+            Button(
+                modifier = Modifier.width(200.dp),
+                onClick = {editEmail = !editEmail},
+                shape = RoundedCornerShape(4.dp),
+            ){Text(if(!editEmail){"Edit Default Email"}else{"Set Default Email"})}
+
+            TextField(
+                modifier = Modifier.width(250.dp),
+                enabled = editEmail,
+                value = email,
+                onValueChange = {
+                    email = it
+                    viewModel.updateAppSettings(appSettings.copy(defaultEmail = email))
+                },
+            )
+        }
+
+        //Spacer(Modifier.padding(10.dp))
+
         Button(
-            modifier = Modifier.width(200.dp),
-            onClick = {editEmail = !editEmail},
-            shape = RoundedCornerShape(4.dp),
-        ){Text(if(!editEmail){"Edit Default Email"}else{"Set Default Email"})}
-
-        TextField(
-            enabled = editEmail,
-            value = email,
-            onValueChange = {
-                email = it
-                viewModel.updateAppSettings(appSettings.copy(defaultEmail = email))
-            },
-        )
-
-        Spacer(Modifier.padding(10.dp))
-
-        Button(
-            modifier = Modifier.width(200.dp),
+            modifier = Modifier.width(250.dp),
             onClick = {changeTheme(appSettings.theme)},
             shape = RoundedCornerShape(4.dp),
         ){Text(if(appSettings.theme == "dark"){"Change to Light Theme"}else{"Change to Dark Theme"})}
+
+        //Spacer(Modifier.padding(10.dp))
+
+        Button(
+            modifier = Modifier.width(250.dp),
+            onClick = {viewModel.updateAppSettings(appSettings.copy(displayNotes = !appSettings.displayNotes))},
+            shape = RoundedCornerShape(4.dp),
+        ){Text(if(appSettings.displayNotes == false){"Display Notes on\nSchedule Screen"}else{"Hide Notes on\nSchedule Screen"})}
+
+        Spacer(Modifier.weight(1f))
+
+        Button(
+            modifier = Modifier.width(250.dp).padding(bottom = 10.dp),
+            onClick = {viewModel.deleteAllHistoricalEvents()},
+            shape = RoundedCornerShape(4.dp),
+        ){Text("Delete All Historical Data\nPERMANENTLY")}
     }
 }
 
@@ -993,73 +1169,83 @@ fun LabelSettings(viewModel: TocViewModel){
 
     Column(){
         Button(
-            modifier = Modifier.width(200.dp),
+            modifier = Modifier.width(250.dp),
             onClick = {editLabels = !editLabels},
             shape = RoundedCornerShape(4.dp),
         ){Text(if(!editLabels){"Edit Day Labels"}else{"Stop Editing Labels"})}
+        FlowColumn(maxItemsInEachColumn = 4){
 
-        TextField(
-            enabled = editLabels,
-            value = day1,
-            onValueChange = {
-                if (it.length <= maxCharacters){day1 = it}
-                viewModel.updateAppSettings(appSettings.copy(label1 = day1))
-            },
-        )
+            val textMod = Modifier.width(125.dp).padding(2.dp)
 
-        TextField(
-            enabled = editLabels,
-            value = day2,
-            onValueChange = {
-                if (it.length <= maxCharacters){day2 = it}
-                viewModel.updateAppSettings(appSettings.copy(label2 = day2))
-            },
-        )
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day1,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day1 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label1 = day1))
+                },
+            )
 
-        TextField(
-            enabled = editLabels,
-            value = day3,
-            onValueChange = {
-                if (it.length <= maxCharacters){day3 = it}
-                viewModel.updateAppSettings(appSettings.copy(label3 = day3))
-            },
-        )
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day2,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day2 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label2 = day2))
+                },
+            )
 
-        TextField(
-            enabled = editLabels,
-            value = day4,
-            onValueChange = {
-                if (it.length <= maxCharacters){day4 = it}
-                viewModel.updateAppSettings(appSettings.copy(label4 = day4))
-            },
-        )
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day3,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day3 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label3 = day3))
+                },
+            )
 
-        TextField(
-            enabled = editLabels,
-            value = day5,
-            onValueChange = {
-                if (it.length <= maxCharacters){day5 = it}
-                viewModel.updateAppSettings(appSettings.copy(label5 = day5))
-            },
-        )
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day4,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day4 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label4 = day4))
+                },
+            )
 
-        TextField(
-            enabled = editLabels,
-            value = day6,
-            onValueChange = {
-                if (it.length <= maxCharacters){day6 = it}
-                viewModel.updateAppSettings(appSettings.copy(label6 = day6))
-            },
-        )
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day5,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day5 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label5 = day5))
+                },
+            )
 
-        TextField(
-            enabled = editLabels,
-            value = day7,
-            onValueChange = {
-                if (it.length <= maxCharacters){day7 = it}
-                viewModel.updateAppSettings(appSettings.copy(label7 = day7))
-            },
-        )
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day6,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day6 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label6 = day6))
+                },
+            )
 
+            TextField(
+                modifier = textMod,
+                enabled = editLabels,
+                value = day7,
+                onValueChange = {
+                    if (it.length <= maxCharacters){day7 = it}
+                    viewModel.updateAppSettings(appSettings.copy(label7 = day7))
+                },
+            )
+        }
     }
 }
