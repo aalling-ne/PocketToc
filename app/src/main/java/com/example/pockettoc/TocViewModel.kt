@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TocViewModel(application: Application) : AndroidViewModel(application) {
@@ -29,6 +30,7 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     val navSelector = mutableIntStateOf(1)
     val scheduleNavSelector = mutableIntStateOf(0)
     val selectedEvent = mutableStateOf("")
+    val exportSelector = mutableIntStateOf(0)
 
     private val _isDragging = MutableStateFlow(false)
     private val _localEvents = MutableStateFlow<List<SecurityEvent>>(emptyList())
@@ -197,6 +199,24 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteAllHistoricalEvents(){
         viewModelScope.launch {
             repository.deleteAllHistoricalEvents()
+        }
+    }
+
+    fun formatTime(instant: Instant): String {
+        return when (appSettings.value.timeFormat) {
+            "MilitaryLocal" -> TimeFormatters.military24HourTimeOnly.format(instant)
+            "MilitaryZulu" -> TimeFormatters.militaryZuluTimeOnly.format(instant)
+            "Standard" -> TimeFormatters.standardTimeOnly.format(instant)
+            else -> TimeFormatters.militaryLocalTimeOnly.format(instant)
+        }
+    }
+
+    fun formatDateAndTime(instant: Instant): String {
+        return when (appSettings.value.timeFormat) {
+            "MilitaryLocal" -> TimeFormatters.military24HourWithDateAndTimezone.format(instant)
+            "MilitaryZulu" -> TimeFormatters.militaryZuluWithDate.format(instant)
+            "Standard" -> TimeFormatters.standardWithDate.format(instant)
+            else -> TimeFormatters.military24HourWithDateAndTimezone.format(instant)
         }
     }
 

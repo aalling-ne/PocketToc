@@ -57,6 +57,8 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.util.Locale
+import kotlin.math.max
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -99,7 +101,7 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                 ScheduledStopCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
                 Column(Modifier.weight(1f)){
                     AnomalyCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
-                    TimeCard(Modifier.weight(0.5f).fillMaxWidth().padding(2.dp))
+                    TimeCard(Modifier.weight(0.5f).fillMaxWidth().padding(2.dp), viewModel)
                 }
                 Column(Modifier.weight(1f)){
                     IncidentCard(viewModel = viewModel, modifier = Modifier.weight(1f).padding(2.dp))
@@ -111,7 +113,7 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 }
 
 @Composable
-fun TimeCard(modifier: Modifier = Modifier){
+fun TimeCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     var currentTime by remember { mutableStateOf(Instant.now()) }
 
@@ -124,7 +126,7 @@ fun TimeCard(modifier: Modifier = Modifier){
 
     Card(modifier){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-            Text(TimeFormatters.military24HourWithDateAndTimezone.format(currentTime))
+            Text(viewModel.formatDateAndTime(currentTime))
         }
     }
 }
@@ -136,7 +138,7 @@ fun LocationCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(modifier){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-            Text("${location.value.latitude} ${location.value.longitude}")
+            Text("${String.format(Locale.US, "%.5f", location.value.latitude)} ${String.format(Locale.US, "%.5f", location.value.longitude)}")
         }
     }
 }
@@ -207,15 +209,15 @@ fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: To
 fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val location by viewModel.location.collectAsState()
     val firstNonCompletedIndex = currentSecurityEvents.indexOfFirst{ !it.completed }
     val firstNonCompleted: SecurityEvent? = currentSecurityEvents.firstOrNull{!it.completed}
 
-    //ToDo: add GPS to completed event
     val markFirstNonCompletedSecurityEvent = {
         val newList: List<SecurityEvent> = if (firstNonCompletedIndex != -1) {
             currentSecurityEvents.mapIndexed { index, event ->
                 if (index == firstNonCompletedIndex) {
-                    event.copy(completed = true, timeCompleted = Instant.now())}
+                    event.copy(completed = true, timeCompleted = Instant.now(), gpsStamp = location)}
                 else {
                     event}
             }
@@ -298,13 +300,20 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val location by viewModel.location.collectAsState()
     val firstNonCompletedIndex = currentSecurityEvents.indexOfFirst{ !it.completed }
 
-    //TODO: Add GPS Coordinates to Anomalous Event
     val insertAnomalyEvent = {
         val newList = mutableListOf(*currentSecurityEvents.toTypedArray())
-        newList.add(index = firstNonCompletedIndex, element = SecurityEvent(name = "UNEXPECTED ARRIVAL", eventPriority = EventPriority.ANOMALY, completed = true, timeCompleted = Instant.now()))
-        newList.add(index = firstNonCompletedIndex + 1, element = SecurityEvent(name = "UNEXPECTED DEPARTURE"))
+        val insertionIndex = if(firstNonCompletedIndex == -1 && currentSecurityEvents.isEmpty()){
+            0
+        } else if(firstNonCompletedIndex == -1){
+            currentSecurityEvents.size
+        } else {
+            firstNonCompletedIndex
+        }
+        newList.add(index = insertionIndex, element = SecurityEvent(name = "UNEXPECTED ARRIVAL", eventPriority = EventPriority.ANOMALY, completed = true, timeCompleted = Instant.now(), gpsStamp = location))
+        newList.add(index = insertionIndex + 1, element = SecurityEvent(name = "UNEXPECTED DEPARTURE"))
 
         viewModel.updateCurrentSecurityEvents(newList)
     }
@@ -326,12 +335,19 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
+    val location by viewModel.location.collectAsState()
     val firstNonCompletedIndex = currentSecurityEvents.indexOfFirst{ !it.completed }
 
-    //TODO: Add GPS Coordinates to Incident Event
     val insertIncidentEvent = {
         val newList = mutableListOf(*currentSecurityEvents.toTypedArray())
-        newList.add(index = firstNonCompletedIndex, element = SecurityEvent(name = "INCIDENT", eventPriority = EventPriority.INCIDENT, completed = true, timeCompleted = Instant.now()))
+        val insertionIndex = if(firstNonCompletedIndex == -1 && currentSecurityEvents.isEmpty()){
+            0
+        } else if(firstNonCompletedIndex == -1){
+            currentSecurityEvents.size
+        } else {
+            firstNonCompletedIndex
+        }
+        newList.add(index = insertionIndex, element = SecurityEvent(name = "INCIDENT", eventPriority = EventPriority.INCIDENT, completed = true, timeCompleted = Instant.now(), gpsStamp = location))
 
         viewModel.updateCurrentSecurityEvents(newList)
     }

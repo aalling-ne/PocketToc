@@ -12,14 +12,20 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowColumn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -32,9 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 
 @Composable
 fun SettingsScreen(viewModel: TocViewModel){
@@ -44,13 +53,14 @@ fun SettingsScreen(viewModel: TocViewModel){
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        /*
         Text(
             "App Settings",
             color = Color.White,
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold
         )
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(1f))*/
         if (isPortrait) {
             Column() {
                 LabelSettings(viewModel)
@@ -74,6 +84,8 @@ fun UserSettings(viewModel: TocViewModel){
     var editEmail by remember{mutableStateOf(false)}
     var email by remember{mutableStateOf(appSettings.defaultEmail)}
     var theme by remember{mutableStateOf(appSettings.theme)}
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    var showDeleteAllHistoricalEventsDialog by remember{mutableStateOf(false)}
 
     val changeTheme: (String)->Unit = { currentTheme ->
         if(currentTheme == "dark"){
@@ -83,17 +95,22 @@ fun UserSettings(viewModel: TocViewModel){
         }
     }
 
-    Column(modifier = Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)){
+    if (showDeleteAllHistoricalEventsDialog){
+        DeleteAllHistoricalDataDialog(onDismissRequest = {showDeleteAllHistoricalEventsDialog = false}, viewModel = viewModel)
+    }
 
-        Column{
+    Column(modifier = Modifier.fillMaxHeight().padding(end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)){
+
+        val emailContent = @Composable {
             Button(
-                modifier = Modifier.width(200.dp),
+                modifier = if(!portrait){Modifier.weight(1f).height(56.dp)}else{Modifier.fillMaxWidth()},
                 onClick = {editEmail = !editEmail},
                 shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
             ){Text(if(!editEmail){"Edit Default Email"}else{"Set Default Email"})}
 
             TextField(
-                modifier = Modifier.width(250.dp),
+                modifier = if(!portrait){Modifier.weight(2f)}else{Modifier.fillMaxWidth()},
                 enabled = editEmail,
                 value = email,
                 onValueChange = {
@@ -103,25 +120,52 @@ fun UserSettings(viewModel: TocViewModel){
             )
         }
 
+        if(portrait){
+            Column(){
+                emailContent()
+            }
+        } else {
+            Row(){
+                emailContent()
+            }
+        }
+
         Button(
-            modifier = Modifier.width(250.dp),
+            modifier = Modifier.fillMaxWidth(),
             onClick = {changeTheme(appSettings.theme)},
             shape = RoundedCornerShape(4.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp)
         ){Text(if(appSettings.theme == "dark"){"Change to Light Theme"}else{"Change to Dark Theme"})}
 
         Button(
-            modifier = Modifier.width(250.dp),
+            modifier = Modifier.fillMaxWidth(),
             onClick = {viewModel.updateAppSettings(appSettings.copy(displayNotes = !appSettings.displayNotes))},
             shape = RoundedCornerShape(4.dp),
-        ){Text(if(appSettings.displayNotes == false){"Display Notes on\nSchedule Screen"}else{"Hide Notes on\nSchedule Screen"})}
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ){Text(if(appSettings.displayNotes == false){"Display Notes on Schedule Screen"}else{"Hide Notes on Schedule Screen"})}
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {viewModel.updateAppSettings(appSettings.copy(exportWithAttachment = !appSettings.exportWithAttachment))},
+            shape = RoundedCornerShape(4.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ){Text(if(appSettings.exportWithAttachment == false){"Export Reports with Attachment"}else{"Don't Export Reports with Attachment"})}
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {viewModel.updateAppSettings(appSettings.copy(exportOnCompleteDay = !appSettings.exportOnCompleteDay))},
+            shape = RoundedCornerShape(4.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ){Text(if(appSettings.exportOnCompleteDay == false){"Export On Completing Day"}else{"Don't Export on Completing Day"})}
 
         Spacer(Modifier.weight(1f))
 
         Button(
-            modifier = Modifier.width(250.dp).padding(bottom = 10.dp),
-            onClick = {viewModel.deleteAllHistoricalEvents()},
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {showDeleteAllHistoricalEventsDialog = true},
             shape = RoundedCornerShape(4.dp),
-        ){Text("Delete All Historical Data\nPERMANENTLY")}
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ){Text("Delete All Historical Data ⚠\uFE0FPERMANENTLY⚠\uFE0F")}
     }
 }
 
@@ -140,6 +184,13 @@ fun LabelSettings(viewModel: TocViewModel){
     var day7 by remember{mutableStateOf(appSettings.label7)}
 
     Column(){
+        Text(
+            "App Settings",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+
         Button(
             modifier = Modifier.width(250.dp),
             onClick = {editLabels = !editLabels},
@@ -218,6 +269,33 @@ fun LabelSettings(viewModel: TocViewModel){
                     viewModel.updateAppSettings(appSettings.copy(label7 = day7))
                 },
             )
+        }
+    }
+}
+
+@Composable
+fun DeleteAllHistoricalDataDialog(onDismissRequest: ()-> Unit, viewModel: TocViewModel){
+
+    Dialog(onDismissRequest = onDismissRequest){
+        Card(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)){
+
+            Text(modifier = Modifier.padding(10.dp), text = "Are you sure you would like to delete all historical event data? This action cannot be undone.")
+
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                onClick = {viewModel.deleteAllHistoricalEvents(); onDismissRequest()},
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xff4d0000))
+            ){Text(textAlign = TextAlign.Center, text = "Yes, Delete All Historical Data ⚠\uFE0FPERMANENTLY⚠\uFE0F")}
+
+            Button(
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                onClick = {onDismissRequest()},
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
+            ){Text("No, Return without Deleting")}
+
         }
     }
 }

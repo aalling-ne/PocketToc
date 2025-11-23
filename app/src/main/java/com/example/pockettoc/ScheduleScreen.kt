@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -109,6 +110,7 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
     val dayOfWeek by viewModel.scheduleNavSelector
     var newEventText by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val add:()->Unit = {
         if(viewModel.scheduleNavSelector.intValue == 0){
@@ -238,9 +240,9 @@ fun NewEventButtons(modifier: Modifier = Modifier, viewModel: TocViewModel, lazy
                 Button(
                     modifier = Modifier.weight(1f),
                     onClick = {
+                        reportExporterIntent(currentSecurityEvents, viewModel, context)
                         copyEventsTrigger++
                         viewModel.insertHistoricalEvents(currentSecurityEvents)
-                        //ToDo: Prompt export
                         viewModel.updateCurrentSecurityEvents(emptyList())
                     },
                     shape = RoundedCornerShape(4.dp),
@@ -267,6 +269,7 @@ fun CompleteDayOrOverwriteDialog(onDismissRequestCopied: ()-> Unit, onDismissReq
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
     val scheduledEvents by viewModel.scheduledEvents.collectAsState()
     val dayOfWeek by viewModel.scheduleNavSelector
+    val context = LocalContext.current
 
     Dialog(onDismissRequest = onDismissRequestNotCopied){
         Card(modifier = Modifier.fillMaxWidth().heightIn(200.dp).padding(20.dp)){
@@ -283,6 +286,7 @@ fun CompleteDayOrOverwriteDialog(onDismissRequestCopied: ()-> Unit, onDismissReq
                 Button(
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
                     onClick =  {
+                        reportExporterIntent(currentSecurityEvents, viewModel, context)
                         viewModel.insertHistoricalEvents(currentSecurityEvents)
                         viewModel.updateCurrentSecurityEvents(scheduledEvents.filter{it.dayOfWeek == dayOfWeek}.map {item -> item.toSecurityEvent()})
                         onDismissRequestCopied()
@@ -388,8 +392,8 @@ fun CurrentSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVi
                                     contentDescription = "Reorder"
                                 )
                                 Text(it.name, Modifier.padding(horizontal = 8.dp))
-                                if(it.completed){
-                                    Text(TimeFormatters.military24HourTimeOnly.format(it.timeCompleted))
+                                if(it.timeCompleted != null){
+                                    Text(viewModel.formatTime(it.timeCompleted))
                                 }
                             }
                             if(appSettings.displayNotes && it.notes != ""){

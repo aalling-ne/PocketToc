@@ -22,5 +22,11 @@ data class AppSettings(
 
     val defaultEmail: String = "",
 
-    val displayNotes: Boolean = false
+    val displayNotes: Boolean = false,
+
+    val exportOnCompleteDay: Boolean = true,
+    val exportWithAttachment: Boolean = true,
+
+    val reportHeader: String = "DETAIL:",
+    val reportFooter: String = "NOTES:\n\nCONTACTS:\n"
 )

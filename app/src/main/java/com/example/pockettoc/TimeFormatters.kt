@@ -74,7 +74,7 @@ object TimeFormatters {
      * Military 24-hour time only: "14:30:45"
      */
     val military24HourTimeOnly = DateTimeFormatter
-        .ofPattern("HH:mm:ss")
+        .ofPattern("HHmm:ss")
         .withZone(ZoneId.systemDefault())
 
     // ============================================
@@ -116,5 +116,17 @@ object TimeFormatters {
      */
     val standardTimeCompact = DateTimeFormatter
         .ofPattern("h:mm:ssa")
+        .withZone(ZoneId.systemDefault())
+
+    // ============================================
+    // Date Only
+    // ============================================
+
+    /**
+     * Standard time only (compact): "2:30:45p"
+     * More compact AM/PM indicator
+     */
+    val dateOnly = DateTimeFormatter
+        .ofPattern("MMM dd, yyyy")
         .withZone(ZoneId.systemDefault())
 }
