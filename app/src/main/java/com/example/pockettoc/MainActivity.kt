@@ -219,40 +219,6 @@ fun ExportScreen(viewModel: TocViewModel){
     }
 }
 
-fun reportExporterIntent(events: List<SecurityEvent>, viewModel: TocViewModel, context: Context){
-    val reportText = generateTxtReport(events, viewModel)
-    val rtfText = generateRtfReport(reportText)
-    val fileUri = saveRtfToFile(context, rtfText, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
-
-    if(viewModel.appSettings.value.exportWithAttachment){
-        fileUri?.let{
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/rtf"
-                putExtra(Intent.EXTRA_EMAIL, arrayOf(viewModel.appSettings.value.defaultEmail))
-                putExtra(Intent.EXTRA_SUBJECT, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
-                putExtra(Intent.EXTRA_TEXT, reportText)
-                putExtra(Intent.EXTRA_STREAM, fileUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            context.startActivity(Intent.createChooser(intent, "Send Rich Text Document"))
-        }
-    } else {
-        val reportText = generateTxtReport(events, viewModel)
-
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(viewModel.appSettings.value.defaultEmail))
-            putExtra(Intent.EXTRA_SUBJECT, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
-            putExtra(Intent.EXTRA_TEXT, reportText)
-        }
-
-        context.startActivity(Intent.createChooser(intent, "Send Plaintext"))
-    }
-
-
-}
-
 @Composable
 fun EmailTest(viewModel: TocViewModel){
 
@@ -374,7 +340,6 @@ fun generateRtfReport(plainText: String): String {
     rtfReportBuilder.appendLine("""{\rtf1\ansi\deff0 {\fonttbl {\f0 Ariel;}}""")
     rtfReportBuilder.appendLine("""\f0\fs24""") // Font 0, size 24 (12pt)
 
-    //convert Text
     val lines = plainText.split("\n")
 
     lines.forEachIndexed { index, line ->
@@ -385,29 +350,26 @@ fun generateRtfReport(plainText: String): String {
 
         when {
             index == 0 -> {
-                //handle first line
                 rtfReportBuilder.append("""\qc\b\fs26 ${lines[0]}\b0\fs24\par """)
                 rtfReportBuilder.append("""\ql\par """)
                 rtfReportBuilder.append("""\par """)
             }
 
-            // Check for section headers (lines ending with :)
+            //check for section headers (lines ending with :)
             line.trim().endsWith(":") && line.isNotBlank() -> {
-                // Make headers bold and slightly larger
                 rtfReportBuilder.append("""\b\fs26 $escapedLine\b0\fs24\par """)
             }
 
-            // Empty lines
             line.isBlank() -> {
                 rtfReportBuilder.append("""\par """)
             }
 
-            // Regular content
             else -> {
                 rtfReportBuilder.append("""$escapedLine\par """)
             }
         }
     }
+    //footer for Rich Text Format
     rtfReportBuilder.append("}")
 
     return rtfReportBuilder.toString()
@@ -421,5 +383,37 @@ fun saveRtfToFile(context: Context, content: String, filename: String): Uri? {
     } catch (e: Exception) {
         Log.e("RTF", "Error creating RTF file", e)
         return null
+    }
+}
+
+fun reportExporterIntent(events: List<SecurityEvent>, viewModel: TocViewModel, context: Context){
+    val reportText = generateTxtReport(events, viewModel)
+    val rtfText = generateRtfReport(reportText)
+    val fileUri = saveRtfToFile(context, rtfText, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
+
+    if(viewModel.appSettings.value.exportWithAttachment){
+        fileUri?.let{
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/rtf"
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(viewModel.appSettings.value.defaultEmail))
+                putExtra(Intent.EXTRA_SUBJECT, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
+                putExtra(Intent.EXTRA_TEXT, reportText)
+                putExtra(Intent.EXTRA_STREAM, fileUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            context.startActivity(Intent.createChooser(intent, "Send Rich Text Document"))
+        }
+    } else {
+        val reportText = generateTxtReport(events, viewModel)
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(viewModel.appSettings.value.defaultEmail))
+            putExtra(Intent.EXTRA_SUBJECT, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
+            putExtra(Intent.EXTRA_TEXT, reportText)
+        }
+
+        context.startActivity(Intent.createChooser(intent, "Send Plaintext"))
     }
 }

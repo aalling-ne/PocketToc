@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -83,7 +82,6 @@ fun UserSettings(viewModel: TocViewModel){
     val appSettings by viewModel.appSettings.collectAsState()
     var editEmail by remember{mutableStateOf(false)}
     var email by remember{mutableStateOf(appSettings.defaultEmail)}
-    var theme by remember{mutableStateOf(appSettings.theme)}
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     var showDeleteAllHistoricalEventsDialog by remember{mutableStateOf(false)}
 

@@ -58,7 +58,6 @@ import com.google.android.gms.location.Priority
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.util.Locale
-import kotlin.math.max
 
 @SuppressLint("MissingPermission")
 @Composable
