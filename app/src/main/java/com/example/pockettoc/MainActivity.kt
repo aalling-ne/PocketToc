@@ -15,23 +15,33 @@ package com.example.pockettoc
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
@@ -43,7 +53,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,23 +66,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pockettoc.ui.theme.PocketTOCTheme
 import dev.jianastrero.compose_permissions.composePermission
+import my.nanihadesuka.compose.LazyColumnScrollbar
+import my.nanihadesuka.compose.ScrollbarSettings
+import sh.calvin.reorderable.ReorderableItem
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.time.Duration.Companion.hours
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -184,35 +207,63 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun ExportScreen(viewModel: TocViewModel){
 
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     var exportSelector by viewModel.exportSelector
 
+    val exportHeaderText: @Composable ()->Unit = {
+        Text(
+            "Create Report",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+
     Column(){
-        Text("Create Report")
-        Row(modifier = Modifier.width(400.dp)){
-            Button(
-                modifier = Modifier.weight(1f),
-                onClick = {exportSelector = 0},
-                colors = ButtonDefaults.buttonColors(containerColor = Color(if(exportSelector == 0){0xff005ed1}else{0xff4f6178})),
-                border = BorderStroke(2.dp, if(exportSelector == 0){Color.LightGray}else{Color.DarkGray}),
-                shape = RoundedCornerShape(4.dp),
-                contentPadding = PaddingValues(horizontal = 0.dp)
+        if (portrait){
+            exportHeaderText()
+        }
+        Row(
+            Modifier.padding(end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
             ){
-                Text("Last 24 Hours")
+            Row(
+                modifier = Modifier.width(500.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ){
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = {exportSelector = 0},
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(if(exportSelector == 0){0xff005ed1}else{0xff4f6178})),
+                    border = BorderStroke(2.dp, if(exportSelector == 0){Color.LightGray}else{Color.DarkGray}),
+                    shape = RoundedCornerShape(4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                ){
+                    Text("Last 24 Hours")
+                }
+                Button(
+                    modifier = Modifier.weight(1f),
+                    onClick = {exportSelector = 1},
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(if(exportSelector == 1){0xff005ed1}else{0xff4f6178})),
+                    border = BorderStroke(2.dp, if(exportSelector == 1){Color.LightGray}else{Color.DarkGray}),
+                    shape = RoundedCornerShape(4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                ){
+                    Text("Select Date Range")
+                }
+
             }
-            Button(
-                modifier = Modifier.weight(1f),
-                onClick = {exportSelector = 1},
-                colors = ButtonDefaults.buttonColors(containerColor = Color(if(exportSelector == 1){0xff005ed1}else{0xff4f6178})),
-                border = BorderStroke(2.dp, if(exportSelector == 1){Color.LightGray}else{Color.DarkGray}),
-                shape = RoundedCornerShape(4.dp),
-                contentPadding = PaddingValues(horizontal = 0.dp)
-            ){
-                Text("Select Date Range")
+
+            if (!portrait){
+                Spacer(Modifier.weight(1f))
+                exportHeaderText()
+                Spacer(Modifier.padding(horizontal = 10.dp))
             }
         }
 
+
         when(exportSelector){
-            0 -> {EmailTest(viewModel)}
+            0 -> {Export24HoursPage(viewModel)}
             1 -> {}
             else -> {} //error
         }
@@ -220,17 +271,30 @@ fun ExportScreen(viewModel: TocViewModel){
 }
 
 @Composable
-fun EmailTest(viewModel: TocViewModel){
+fun Export24HoursPage(viewModel: TocViewModel){
 
     val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
-    val historicalEvents by viewModel.historicalEvents.collectAsStateWithLifecycle()
+    val allHistoricalEvents by viewModel.historicalEvents.collectAsStateWithLifecycle()
+    val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lazyListState = rememberLazyListState()
+    var showConfigureReportDialog by remember{mutableStateOf(false)}
 
-    Column(modifier = Modifier.fillMaxSize()){
+    val now = Instant.now()
+    val twentyFourHoursAgo = now.minus(24, ChronoUnit.HOURS)
+    val exportEvents = allHistoricalEvents.filter{ it.timeCompleted?.let{time -> time >= twentyFourHoursAgo} == true }
+    val reportText = generateTxtReport(exportEvents, viewModel)
+
+    if(showConfigureReportDialog){
+        ConfigureReportDialog(onDismissRequest = {showConfigureReportDialog = false}, viewModel = viewModel)
+    }
+
+    Column(modifier = Modifier.fillMaxSize().padding(end = 6.dp)){
         Row(){
             Button(
+                modifier = Modifier.weight(1f).padding(end = 4.dp),
                 onClick = {
-                    val reportText = generateTxtReport(historicalEvents, viewModel)
+                    val reportText = generateTxtReport(exportEvents, viewModel)
 
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
@@ -240,14 +304,17 @@ fun EmailTest(viewModel: TocViewModel){
                     }
 
                     context.startActivity(Intent.createChooser(intent, "Send Plaintext"))
-                }
+                },
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
             ){
                 Text("Send Plaintext")
             }
 
             Button(
+                modifier = Modifier.weight(1.5f),
                 onClick = {
-                    val reportText = generateTxtReport(historicalEvents, viewModel)
+                    val reportText = generateTxtReport(exportEvents, viewModel)
                     val rtfText = generateRtfReport(reportText)
                     val fileUri = saveRtfToFile(context, rtfText, "Security Report ${viewModel.formatDateAndTime(Instant.now())}")
 
@@ -263,16 +330,106 @@ fun EmailTest(viewModel: TocViewModel){
 
                         context.startActivity(Intent.createChooser(intent, "Send Rich Text Document"))
                     }
-                }
+                },
+                shape = RoundedCornerShape(4.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp)
             ){
                 Text("Send Rich Text Document")
             }
         }
 
-        Card(Modifier.fillMaxSize()){
-            Text("Report Preview:")
+        if(currentSecurityEvents.isNotEmpty()){
+            Card(Modifier.padding(bottom = 6.dp)){
+                Column(){
+                    Column(Modifier.fillMaxWidth().padding(6.dp)){
+                        Text("Warning: You have events in Today's Events and have not marked the day as \"Completed\". " +
+                                "These events will not be included in your report.")
+                    }
 
-            Text(generateTxtReport(historicalEvents, viewModel))
+                    Button(
+                        modifier = Modifier.fillMaxWidth().padding(6.dp),
+                        onClick = {
+                            viewModel.insertHistoricalEvents(currentSecurityEvents)
+                            viewModel.updateCurrentSecurityEvents(emptyList())
+                        },
+                        shape = RoundedCornerShape(4.dp),
+                        contentPadding = PaddingValues(horizontal = 0.dp)
+                    )
+                    {Text("Complete Pending Day")}
+                }
+            }
+        }
+
+        Card(Modifier.weight(1f)){
+            LazyColumnScrollbar(
+                state = lazyListState,
+                settings = ScrollbarSettings(
+                    enabled = lazyListState.canScrollForward || lazyListState.canScrollBackward,
+                    alwaysShowScrollbar = true,
+                    thumbUnselectedColor = Color(0xff9e9e9e),
+                    thumbSelectedColor = Color.LightGray,
+                    thumbThickness = 8.dp
+                )
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    state = lazyListState,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp, start = 8.dp, end = 24.dp ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    item {
+                        Text("Report Preview:", color = Color(0xff02008f))
+                        Text(reportText)
+                    }
+                }
+            }
+        }
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {showConfigureReportDialog = true},
+            shape = RoundedCornerShape(4.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp)
+        ){Text("Configure Report Options")}
+
+    }
+}
+
+@Composable
+fun ConfigureReportDialog(onDismissRequest: ()-> Unit, viewModel: TocViewModel){
+
+    val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
+
+    var reportHeader by remember{mutableStateOf(appSettings.reportHeader)}
+    var reportFooter by remember{mutableStateOf(appSettings.reportFooter)}
+
+    Dialog(onDismissRequest = onDismissRequest){
+        Card(modifier = Modifier.fillMaxSize().padding(20.dp)){
+            Column(){
+                OutlinedTextField(
+                    modifier = Modifier.weight(1f).padding(8.dp),
+                    value = reportHeader,
+                    onValueChange = {
+                        reportHeader = it
+                        viewModel.updateAppSettings(appSettings.copy(reportHeader = reportHeader))
+                    },
+                    label = {Text("Report Header")}
+                )
+                OutlinedTextField(
+                    modifier = Modifier.weight(1f).padding(8.dp),
+                    value = reportFooter,
+                    onValueChange = {
+                        reportFooter = it
+                        viewModel.updateAppSettings(appSettings.copy(reportFooter = reportFooter))
+                    },
+                    label = {Text("Report Footer")}
+                )
+                Button(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    onClick =  onDismissRequest,
+                    shape = RoundedCornerShape(4.dp)
+                ) {Text("Return")}
+            }
         }
     }
 }
