@@ -13,34 +13,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80,
-    //background = Color.DarkGray
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40,
-    //background = Color.LightGray
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = Color(0xff4159b5),
+    secondary = Color(0xff212424),
+    tertiary = Color(0xff363636),
     onPrimary = Color.White,
     onSecondary = Color.White,
     onTertiary = Color.White,
+
+)
+
+private val LightColorScheme = lightColorScheme(
+    primary = Color(0xff4159b5),
+    secondary = Color(0xffa3a199),
+    tertiary = Color(0xffe6e8ed),
+
+    background = Color(0xFFFFFBFE),
+    surface = Color(0xFFdbdad3),
+    onPrimary = Color.White,
+    onSecondary = Color.White,
+    onTertiary = Color.Black,
     onBackground = Color(0xFF1C1B1F),
     onSurface = Color(0xFF1C1B1F),
-    */
 )
 
 @Composable
 fun PocketTOCTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

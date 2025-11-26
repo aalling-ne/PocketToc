@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -417,7 +418,7 @@ fun SecurityEventUpdaterDialog(event: SecurityEvent, onDismissRequest: ()-> Unit
         Card(modifier = Modifier.fillMaxSize().padding(20.dp)){
             Column(){
                 OutlinedTextField(
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
                     value = eventName,
                     onValueChange = {
                         eventName = it
@@ -426,7 +427,7 @@ fun SecurityEventUpdaterDialog(event: SecurityEvent, onDismissRequest: ()-> Unit
                     label = {Text("Event Name")}
                 )
                 OutlinedTextField(
-                    modifier = Modifier.padding(8.dp).weight(1f),
+                    modifier = Modifier.fillMaxWidth().padding(8.dp).weight(1f),
                     value = eventNotes,
                     onValueChange = {
                         eventNotes = it
@@ -463,7 +464,7 @@ fun FutureSecurityEventsDisplay(modifier: Modifier = Modifier, viewModel: TocVie
         )
     ) {
         LazyColumn(
-            modifier = modifier,
+            modifier = modifier.fillMaxHeight(),
             state = lazyListState,
             contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp, start = 8.dp, end = 24.dp ),
             verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -52,25 +52,16 @@ fun SettingsScreen(viewModel: TocViewModel){
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        /*
-        Text(
-            "App Settings",
-            color = Color.White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-        Spacer(Modifier.weight(1f))*/
         if (isPortrait) {
             Column() {
-                LabelSettings(viewModel)
+                LabelSettings(Modifier, viewModel)
                 Spacer(Modifier.padding(10.dp))
-                UserSettings(viewModel)
+                UserSettings(Modifier, viewModel)
             }
         } else {
             Row() {
-                LabelSettings(viewModel)
-                Spacer(Modifier.padding(10.dp))
-                UserSettings(viewModel)
+                LabelSettings(Modifier.weight(1f), viewModel)
+                UserSettings(Modifier.weight(1.7f), viewModel)
             }
         }
         Spacer(Modifier.weight(1f))
@@ -78,7 +69,115 @@ fun SettingsScreen(viewModel: TocViewModel){
 }
 
 @Composable
-fun UserSettings(viewModel: TocViewModel){
+fun LabelSettings(modifier: Modifier = Modifier, viewModel: TocViewModel){
+    val appSettings by viewModel.appSettings.collectAsState()
+    val maxCharacters = 10
+    var editLabels by remember{mutableStateOf(false)}
+
+    var day1 by remember{mutableStateOf(appSettings.label1)}
+    var day2 by remember{mutableStateOf(appSettings.label2)}
+    var day3 by remember{mutableStateOf(appSettings.label3)}
+    var day4 by remember{mutableStateOf(appSettings.label4)}
+    var day5 by remember{mutableStateOf(appSettings.label5)}
+    var day6 by remember{mutableStateOf(appSettings.label6)}
+    var day7 by remember{mutableStateOf(appSettings.label7)}
+
+    Column(modifier.padding(end = 10.dp)){
+        Text(
+            "App Settings",
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {editLabels = !editLabels},
+            shape = RoundedCornerShape(4.dp),
+        ){Text(if(!editLabels){"Edit Day Labels"}else{"Stop Editing Labels"})}
+
+        Row(Modifier.fillMaxWidth()){
+
+            val textMod = Modifier.fillMaxWidth().padding(2.dp)
+            Column(Modifier.weight(1f)){
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day1,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day1 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label1 = day1))
+                    },
+                )
+
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day2,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day2 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label2 = day2))
+                    },
+                )
+
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day3,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day3 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label3 = day3))
+                    },
+                )
+
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day4,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day4 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label4 = day4))
+                    },
+                )
+            }
+
+            Column(Modifier.weight(1f)){
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day5,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day5 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label5 = day5))
+                    },
+                )
+
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day6,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day6 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label6 = day6))
+                    },
+                )
+
+                TextField(
+                    modifier = textMod,
+                    enabled = editLabels,
+                    value = day7,
+                    onValueChange = {
+                        if (it.length <= maxCharacters){day7 = it}
+                        viewModel.updateAppSettings(appSettings.copy(label7 = day7))
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun UserSettings(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val appSettings by viewModel.appSettings.collectAsState()
     var editEmail by remember{mutableStateOf(false)}
     var email by remember{mutableStateOf(appSettings.defaultEmail)}
@@ -97,7 +196,7 @@ fun UserSettings(viewModel: TocViewModel){
         DeleteAllHistoricalDataDialog(onDismissRequest = {showDeleteAllHistoricalEventsDialog = false}, viewModel = viewModel)
     }
 
-    Column(modifier = Modifier.fillMaxHeight().padding(end = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)){
+    Column(modifier = modifier.fillMaxHeight().padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(0.dp)){
 
         val emailContent = @Composable {
             Button(
@@ -127,6 +226,8 @@ fun UserSettings(viewModel: TocViewModel){
                 emailContent()
             }
         }
+
+        Spacer(Modifier.padding(1.dp))
 
         Button(
             modifier = Modifier.fillMaxWidth(),
@@ -164,110 +265,8 @@ fun UserSettings(viewModel: TocViewModel){
             shape = RoundedCornerShape(4.dp),
             contentPadding = PaddingValues(horizontal = 0.dp)
         ){Text("Delete All Historical Data ⚠\uFE0FPERMANENTLY⚠\uFE0F")}
-    }
-}
 
-@Composable
-fun LabelSettings(viewModel: TocViewModel){
-    val appSettings by viewModel.appSettings.collectAsState()
-    val maxCharacters = 10
-    var editLabels by remember{mutableStateOf(false)}
-
-    var day1 by remember{mutableStateOf(appSettings.label1)}
-    var day2 by remember{mutableStateOf(appSettings.label2)}
-    var day3 by remember{mutableStateOf(appSettings.label3)}
-    var day4 by remember{mutableStateOf(appSettings.label4)}
-    var day5 by remember{mutableStateOf(appSettings.label5)}
-    var day6 by remember{mutableStateOf(appSettings.label6)}
-    var day7 by remember{mutableStateOf(appSettings.label7)}
-
-    Column(){
-        Text(
-            "App Settings",
-            color = Color.White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-
-        Button(
-            modifier = Modifier.width(250.dp),
-            onClick = {editLabels = !editLabels},
-            shape = RoundedCornerShape(4.dp),
-        ){Text(if(!editLabels){"Edit Day Labels"}else{"Stop Editing Labels"})}
-        FlowColumn(maxItemsInEachColumn = 4){
-
-            val textMod = Modifier.width(125.dp).padding(2.dp)
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day1,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day1 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label1 = day1))
-                },
-            )
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day2,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day2 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label2 = day2))
-                },
-            )
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day3,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day3 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label3 = day3))
-                },
-            )
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day4,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day4 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label4 = day4))
-                },
-            )
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day5,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day5 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label5 = day5))
-                },
-            )
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day6,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day6 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label6 = day6))
-                },
-            )
-
-            TextField(
-                modifier = textMod,
-                enabled = editLabels,
-                value = day7,
-                onValueChange = {
-                    if (it.length <= maxCharacters){day7 = it}
-                    viewModel.updateAppSettings(appSettings.copy(label7 = day7))
-                },
-            )
-        }
+        Spacer(Modifier.weight(0.2f))
     }
 }
 

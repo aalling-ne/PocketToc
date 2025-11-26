@@ -115,9 +115,9 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val focusManager = LocalFocusManager.current
 
-    //val appSettings by viewModel.appSettings.collectAsState()
+    val appSettings by viewModel.appSettings.collectAsState()
 
-    PocketTOCTheme(/*darkTheme = appSettings.theme == "dark"*/) {
+    PocketTOCTheme(darkTheme = appSettings.theme == "dark") {
         Scaffold(
             modifier = modifier
                 .fillMaxSize()
@@ -378,7 +378,7 @@ fun Export24HoursPage(viewModel: TocViewModel){
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
-                        Text("Report Preview:", color = Color(0xff02008f))
+                        Text("Report Preview:", color = Color(0xff4159b5))
                         Text(reportText)
                     }
                 }
@@ -407,7 +407,7 @@ fun ConfigureReportDialog(onDismissRequest: ()-> Unit, viewModel: TocViewModel){
         Card(modifier = Modifier.fillMaxSize().padding(20.dp)){
             Column(){
                 OutlinedTextField(
-                    modifier = Modifier.weight(1f).padding(8.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp),
                     value = reportHeader,
                     onValueChange = {
                         reportHeader = it
@@ -416,7 +416,7 @@ fun ConfigureReportDialog(onDismissRequest: ()-> Unit, viewModel: TocViewModel){
                     label = {Text("Report Header")}
                 )
                 OutlinedTextField(
-                    modifier = Modifier.weight(1f).padding(8.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp),
                     value = reportFooter,
                     onValueChange = {
                         reportFooter = it

@@ -30,6 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -79,7 +80,7 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     Card(
         modifier = Modifier.padding(end = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xffb3b3b3))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
     ){
         Column(
             modifier = modifier.fillMaxSize().padding(2.dp),
@@ -123,7 +124,10 @@ fun TimeCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         }
     }
 
-    Card(modifier){
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
+    ){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
             Text(viewModel.formatDateAndTime(currentTime))
         }
@@ -135,7 +139,8 @@ fun LocationCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val location = viewModel.location.collectAsState()
 
-    Card(modifier){
+    Card(modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
             Text("${String.format(Locale.US, "%.5f", location.value.latitude)} ${String.format(Locale.US, "%.5f", location.value.longitude)}")
         }
@@ -183,7 +188,10 @@ fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: To
     intent.setPackage("com.google.android.apps.maps")
     val context = LocalContext.current
 
-    Card(modifier = modifier.fillMaxSize()){
+    Card(
+        modifier = modifier.fillMaxSize(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
+    ){
 
         Spacer(modifier = Modifier.padding(6.dp))
 
@@ -244,18 +252,21 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val buttonText: @Composable ()-> Unit = {
         if (firstNonCompletedIndex != -1){
             Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-                Text("Next Scheduled Event:", fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 12.sp)
-                Text("${firstNonCompleted?.name}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp)
-                Text("Mark Event as Completed", fontSize = 16.sp)
+                Text("Next Scheduled Event:", fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 12.sp, color = Color.White)
+                Text("${firstNonCompleted?.name}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp, color = Color.White)
+                Text("Mark Event as Completed", fontSize = 16.sp, color = Color.White)
             }
         } else {
             Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-                Text("All Scheduled Events Completed", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Text("All Scheduled Events Completed", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
         }
     }
 
-    Card(modifier = modifier.fillMaxSize()){
+    Card(
+        modifier = modifier.fillMaxSize(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
+    ){
 
         Box(Modifier.fillMaxWidth()){
 
@@ -277,7 +288,7 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
                         shape = RoundedCornerShape(4.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp)
-                    ) {Text("Configure")}
+                    ) {Text("Configure", color = Color.White)}
 
                     Spacer(modifier = Modifier.weight(.5f))
 
@@ -287,7 +298,7 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
                         shape = RoundedCornerShape(4.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp)
-                    ) {Text("↩\uFE0F Undo")}
+                    ) {Text("↩\uFE0F Undo", color = Color.White)}
 
                 }
             }
@@ -317,7 +328,10 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         viewModel.updateCurrentSecurityEvents(newList)
     }
 
-    Card(modifier = modifier.fillMaxSize()){
+    Card(
+        modifier = modifier.fillMaxSize(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
+    ){
 
         Spacer(Modifier.padding(6.dp))
 
@@ -326,7 +340,7 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
             onClick = insertAnomalyEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03)),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Anomaly", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)}
+        ) {Text("Timestamp Anomaly", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)}
     }
 }
 
@@ -351,7 +365,10 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         viewModel.updateCurrentSecurityEvents(newList)
     }
 
-    Card(modifier = modifier.fillMaxSize()){
+    Card(
+        modifier = modifier.fillMaxSize(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
+    ){
 
         Spacer(Modifier.padding(6.dp))
 
@@ -360,7 +377,7 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
             onClick = insertIncidentEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Incident", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)}
+        ) {Text("Timestamp Incident", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)}
     }
 }
 
