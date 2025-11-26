@@ -12,6 +12,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.location.Location
 import android.os.Looper
 import androidx.activity.compose.LocalActivity
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,7 @@ import com.google.android.gms.location.Priority
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.util.Locale
+import kotlin.math.min
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -115,6 +118,8 @@ fun MainScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun TimeCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
+    val tablet = isTablet()
+
     var currentTime by remember { mutableStateOf(Instant.now()) }
 
     LaunchedEffect(Unit) {
@@ -129,7 +134,7 @@ fun TimeCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
     ){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-            Text(viewModel.formatDateAndTime(currentTime))
+            Text(viewModel.formatDateAndTime(currentTime), fontSize = if(tablet){21.sp}else{14.sp})
         }
     }
 }
@@ -137,18 +142,21 @@ fun TimeCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 @Composable
 fun LocationCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
+    val tablet = isTablet()
     val location = viewModel.location.collectAsState()
 
     Card(modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)){
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-            Text("${String.format(Locale.US, "%.5f", location.value.latitude)} ${String.format(Locale.US, "%.5f", location.value.longitude)}")
+            Text("${String.format(Locale.US, "%.5f", location.value.latitude)} ${String.format(Locale.US, "%.5f", location.value.longitude)}", fontSize = if(tablet){21.sp}else{14.sp})
         }
     }
 }
 
 @Composable
 fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: TocViewModel, serviceType: Int){
+
+    val tablet = isTablet()
 
     val location by viewModel.location.collectAsState()
     val baseLocation by viewModel.baseLocation.collectAsState()
@@ -158,7 +166,7 @@ fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: To
     val distanceInMiles = if(location.latitude != 0.0){
         "%.2f".format(distanceToServiceLocation[0]*0.00062137)
     } else {
-        "[CALCULATING]"
+        "\n[CALCULATING]"
     }
 
     val buttonColor = when (serviceType) {
@@ -192,28 +200,31 @@ fun EmergencyServiceNavigationBlock(modifier: Modifier = Modifier, viewModel: To
         modifier = modifier.fillMaxSize(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary)
     ){
-
-        Spacer(modifier = Modifier.padding(6.dp))
-
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ){
+            Spacer(modifier = Modifier.weight(1f))
+
             Button(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(70.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(2f), //.height(70.dp),
                 onClick = {context.startActivity(intent)},
                 colors = ButtonDefaults.buttonColors(containerColor = buttonColor, contentColor = textColor),
                 shape = RoundedCornerShape(10.dp)
-            ) {Text(text = serviceText, fontSize = 20.sp)}
-            Text("Navigate to:")
-            Text(serviceLocation.name, fontWeight = FontWeight.Bold)
-            Text("Distance: $distanceInMiles Miles")
+            ) {Text(text = serviceText, fontSize = if(tablet){40.sp}else{20.sp})}
+            Text("Navigate to:", fontSize = if(tablet){28.sp}else{14.sp})
+            Text(serviceLocation.name, fontWeight = FontWeight.Bold, fontSize = if(tablet){28.sp}else{14.sp})
+            Text("Distance: $distanceInMiles Miles", fontSize = if(tablet){28.sp}else{14.sp})
+
+            Spacer(modifier = Modifier.weight(1f))
         }
     }
 }
 
 @Composable
 fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val tablet = isTablet()
 
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
     val location by viewModel.location.collectAsState()
@@ -252,13 +263,13 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
     val buttonText: @Composable ()-> Unit = {
         if (firstNonCompletedIndex != -1){
             Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-                Text("Next Scheduled Event:", fontSize = 12.sp, fontWeight = FontWeight.Normal, lineHeight = 12.sp, color = Color.White)
-                Text("${firstNonCompleted?.name}", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp, color = Color.White)
-                Text("Mark Event as Completed", fontSize = 16.sp, color = Color.White)
+                Text("Next Scheduled Event:", fontSize = if(tablet){18.sp}else{12.sp}, fontWeight = FontWeight.Normal, lineHeight = 12.sp, color = Color.White)
+                Text("${firstNonCompleted?.name?.let{it.substring(0,min(it.length,21))}}", fontSize = if(tablet){27.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, lineHeight = 12.sp, color = Color.White)
+                Text("Mark Event as Completed", fontSize = if(tablet){24.sp}else{16.sp}, color = Color.White)
             }
         } else {
             Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center){
-                Text("All Scheduled Events Completed", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text("All Scheduled Events Completed", fontSize = if(tablet){21.sp}else{14.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)
             }
         }
     }
@@ -274,33 +285,38 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
                 Spacer(modifier = Modifier.padding(6.dp))
 
                 Button(
-                    modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 4.dp),
+                    modifier = Modifier.fillMaxWidth().height(if(tablet){140.dp}else{70.dp}).padding(horizontal = 4.dp),
                     onClick = markFirstNonCompletedSecurityEvent,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(if(firstNonCompletedIndex != -1){0xff06a600}else{0xff023d00})),
                     shape = RoundedCornerShape(4.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp)
                 ) {buttonText()}
 
+                Spacer(Modifier.weight(1f))
+
                 Row(){
                     Button(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(2f),
+                        modifier = Modifier.fillMaxWidth().height(if(tablet){60.dp}else{40.dp}).padding(horizontal = 4.dp).weight(2f),
                         onClick = {viewModel.navSelector.intValue = 2},
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
                         shape = RoundedCornerShape(4.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp)
-                    ) {Text("Configure", color = Color.White)}
+                    ) {Text("Configure", color = Color.White, fontSize = if(tablet){28.sp}else{14.sp})}
 
                     Spacer(modifier = Modifier.weight(.5f))
 
                     Button(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).weight(1.5f),
+                        modifier = Modifier.fillMaxWidth().height(if(tablet){60.dp}else{40.dp}).padding(horizontal = 4.dp).weight(1.5f),
                         onClick = undo,
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
                         shape = RoundedCornerShape(4.dp),
                         contentPadding = PaddingValues(horizontal = 0.dp)
-                    ) {Text("↩\uFE0F Undo", color = Color.White)}
+                    ) {Text("↩\uFE0F Undo", color = Color.White, fontSize = if(tablet){28.sp}else{14.sp})}
 
                 }
+
+                Spacer(Modifier.weight(1f))
+
             }
         }
     }
@@ -308,6 +324,8 @@ fun ScheduledStopCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
 @Composable
 fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val tablet = isTablet()
 
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
     val location by viewModel.location.collectAsState()
@@ -336,16 +354,18 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         Spacer(Modifier.padding(6.dp))
 
         Button(
-            modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(if(tablet){140.dp}else{70.dp}).padding(horizontal = 4.dp),
             onClick = insertAnomalyEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03)),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Anomaly", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)}
+        ) {Text("Timestamp Anomaly", fontSize = if(tablet){36.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)}
     }
 }
 
 @Composable
 fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
+
+    val tablet = isTablet()
 
     val currentSecurityEvents by viewModel.currentSecurityEvents.collectAsState()
     val location by viewModel.location.collectAsState()
@@ -373,11 +393,11 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
         Spacer(Modifier.padding(6.dp))
 
         Button(
-            modifier = Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(if(tablet){140.dp}else{70.dp}).padding(horizontal = 4.dp),
             onClick = insertIncidentEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Incident", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)}
+        ) {Text("Timestamp Incident", fontSize = if(tablet){36.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)}
     }
 }
 
@@ -432,5 +452,15 @@ fun LocationUpdater(viewModel: TocViewModel){
             lifecycleOwner.lifecycle.removeObserver(observer)
             locationProvider.removeLocationUpdates(locationCallback)
         }
+    }
+}
+
+@Composable
+fun isTablet(): Boolean {
+    val configuration = LocalConfiguration.current
+    return if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        configuration.screenWidthDp > 840
+    } else {
+        configuration.screenWidthDp > 600
     }
 }
