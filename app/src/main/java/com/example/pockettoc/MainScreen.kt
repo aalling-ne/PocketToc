@@ -358,7 +358,7 @@ fun AnomalyCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
             onClick = insertAnomalyEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xfffcba03)),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Anomaly", fontSize = if(tablet){36.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)}
+        ) {Text("Timestamp Anomaly", fontSize = if(tablet){27.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)}
     }
 }
 
@@ -397,7 +397,7 @@ fun IncidentCard(modifier: Modifier = Modifier, viewModel: TocViewModel){
             onClick = insertIncidentEvent,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
             shape = RoundedCornerShape(4.dp)
-        ) {Text("Timestamp Incident", fontSize = if(tablet){36.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)}
+        ) {Text("Timestamp Incident", fontSize = if(tablet){27.sp}else{18.sp}, fontWeight = FontWeight.ExtraBold, color = Color.White)}
     }
 }
 
@@ -452,15 +452,5 @@ fun LocationUpdater(viewModel: TocViewModel){
             lifecycleOwner.lifecycle.removeObserver(observer)
             locationProvider.removeLocationUpdates(locationCallback)
         }
-    }
-}
-
-@Composable
-fun isTablet(): Boolean {
-    val configuration = LocalConfiguration.current
-    return if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-        configuration.screenWidthDp > 840
-    } else {
-        configuration.screenWidthDp > 600
     }
 }

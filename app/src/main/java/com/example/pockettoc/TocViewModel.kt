@@ -31,6 +31,8 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
     val scheduleNavSelector = mutableIntStateOf(0)
     val selectedEvent = mutableStateOf("")
     val exportSelector = mutableIntStateOf(0)
+    val exportStartDate = mutableStateOf(Instant.EPOCH)
+    val exportEndDate = mutableStateOf(Instant.now())
 
     private val _isDragging = MutableStateFlow(false)
     private val _localEvents = MutableStateFlow<List<SecurityEvent>>(emptyList())
@@ -155,6 +157,12 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateScheduledEvent(event: ScheduledEvent){
+        viewModelScope.launch {
+            repository.updateScheduledEvent(event)
+        }
+    }
+
     fun reorderSecurityEvents(from: Int, to: Int) {
         _localEvents.value = _localEvents.value.toMutableList().apply {
             add(to, removeAt(from))
@@ -218,6 +226,10 @@ class TocViewModel(application: Application) : AndroidViewModel(application) {
             "Standard" -> TimeFormatters.standardWithDate.format(instant)
             else -> TimeFormatters.military24HourWithDateAndTimezone.format(instant)
         }
+    }
+
+    fun formatDate(instant: Instant): String {
+        return TimeFormatters.dateOnly.format(instant)
     }
 
 }

@@ -8,7 +8,7 @@ data class AppSettings(
     @PrimaryKey
     val id: Int = 0,
 
-    val theme: String = "dark",
+    val theme: String = "light",
 
     val label1: String = "Sunday",
     val label2: String = "Monday",

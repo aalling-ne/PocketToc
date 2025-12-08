@@ -29,8 +29,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +56,8 @@ import my.nanihadesuka.compose.LazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -61,6 +68,8 @@ fun ExportScreen(viewModel: TocViewModel){
 
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     var exportSelector by viewModel.exportSelector
+    val exportStartDate by viewModel.exportStartDate
+    val exportEndDate by viewModel.exportEndDate
 
     val exportHeaderText: @Composable ()->Unit = {
         Text(
@@ -115,15 +124,150 @@ fun ExportScreen(viewModel: TocViewModel){
 
 
         when(exportSelector){
-            0 -> {Export24HoursPage(viewModel)}
-            1 -> {}
+            0 -> {
+                ExportDetails(viewModel){ allHistoricalEvents ->
+                    val now = Instant.now()
+                    val twentyFourHoursAgo = now.minus(24, ChronoUnit.HOURS)
+                    allHistoricalEvents.filter{ it.timeCompleted?.let{time -> time >= twentyFourHoursAgo} == true }
+                }
+            }
+            1 -> {
+                DateSelectors(viewModel)
+                ExportDetails(viewModel){ allHistoricalEvents ->
+                    allHistoricalEvents.filter{ it.timeCompleted?.let{time -> (exportStartDate <= time && time <= exportEndDate)} == true}
+                }
+            }
             else -> {} //error
         }
     }
 }
 
 @Composable
-fun Export24HoursPage(viewModel: TocViewModel){
+fun DateSelectors(viewModel: TocViewModel){
+
+    var showStartDatePicker by remember{mutableStateOf(false)}
+    var showEndDatePicker by remember{mutableStateOf(false)}
+
+    val exportStartDate by viewModel.exportStartDate
+    val exportEndDate by viewModel.exportEndDate
+
+    if(showStartDatePicker){
+        StartDatePicker(viewModel){showStartDatePicker = false}
+    }
+    if(showEndDatePicker){
+        EndDatePicker(viewModel){showEndDatePicker = false}
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ){
+        OutlinedButton(
+            onClick = { showStartDatePicker = true },
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Start Date", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = viewModel.formatDate(exportStartDate), color = Color.White)
+            }
+        }
+
+        Text(text = " to ", color = Color.White)
+
+        OutlinedButton(
+            onClick = { showEndDatePicker = true },
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("End Date", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(text = viewModel.formatDate(exportEndDate), color = Color.White)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StartDatePicker(viewModel: TocViewModel, onDismissRequest: () -> Unit){
+    var exportStartDate by viewModel.exportStartDate
+
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = LocalDate.now()
+            .atStartOfDay()
+            .atZone(ZoneId.of("UTC"))
+            .toInstant()
+            .toEpochMilli()
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            Button(onClick = {
+                state.selectedDateMillis?.let{ exportStartDate = convertSelectedDateToLocalDay(it).first }
+                onDismissRequest()
+            }) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismissRequest) {
+                Text("Cancel")
+            }
+        }
+    ) {
+        DatePicker(state = state)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EndDatePicker(viewModel: TocViewModel, onDismissRequest: () -> Unit){
+    var exportEndDate by viewModel.exportEndDate
+
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = LocalDate.now()
+            .atStartOfDay()
+            .atZone(ZoneId.of("UTC"))
+            .toInstant()
+            .toEpochMilli()
+    )
+
+    DatePickerDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            Button(onClick = {
+                state.selectedDateMillis?.let{ exportEndDate = convertSelectedDateToLocalDay(it).second }
+                onDismissRequest()
+            }) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismissRequest) {
+                Text("Cancel")
+            }
+        }
+    ) {
+        DatePicker(state = state)
+    }
+}
+
+fun convertSelectedDateToLocalDay(selectedDateMillis: Long): Pair<Instant, Instant> {
+
+    val selectedInstant = Instant.ofEpochMilli(selectedDateMillis)
+    val selectedDate = selectedInstant.atZone(ZoneId.of("UTC")).toLocalDate()
+
+    val startOfDay = selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
+    val endOfDay = selectedDate.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant()
+
+    return Pair(startOfDay, endOfDay)
+}
+
+@Composable
+fun ExportDetails(viewModel: TocViewModel, exportEventsFunction: (List<SecurityEvent>)->List<SecurityEvent>){
 
     val appSettings by viewModel.appSettings.collectAsStateWithLifecycle()
     val allHistoricalEvents by viewModel.historicalEvents.collectAsStateWithLifecycle()
@@ -132,9 +276,10 @@ fun Export24HoursPage(viewModel: TocViewModel){
     val lazyListState = rememberLazyListState()
     var showConfigureReportDialog by remember{mutableStateOf(false)}
 
-    val now = Instant.now()
-    val twentyFourHoursAgo = now.minus(24, ChronoUnit.HOURS)
-    val exportEvents = allHistoricalEvents.filter{ it.timeCompleted?.let{time -> time >= twentyFourHoursAgo} == true }
+    //val now = Instant.now()
+    //val twentyFourHoursAgo = now.minus(24, ChronoUnit.HOURS)
+    //val exportEvents = allHistoricalEvents.filter{ it.timeCompleted?.let{time -> time >= twentyFourHoursAgo} == true }
+    val exportEvents = exportEventsFunction(allHistoricalEvents)
     val reportText = generateTxtReport(exportEvents, viewModel)
 
     if(showConfigureReportDialog){

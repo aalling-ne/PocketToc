@@ -13,6 +13,7 @@
 package com.example.pockettoc
 
 import android.Manifest
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -44,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -75,6 +78,9 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
 
     val appSettings by viewModel.appSettings.collectAsState()
 
+    val tablet = isTablet()
+    val spacerModifier = if(tablet){ Modifier.padding(20.dp) } else {Modifier.padding(6.dp)}
+
     PocketTOCTheme(darkTheme = appSettings.theme == "dark") {
         Scaffold(
             modifier = modifier
@@ -88,55 +94,59 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .width(60.dp)
+                        .width(if(tablet){80.dp}else{60.dp})
                         .background(Color.DarkGray)
                         .padding(horizontal = 0.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
-                    IconButton(onClick = {navSelector = 1}) {
+                    IconButton(onClick = {navSelector = 1}, modifier = Modifier.fillMaxWidth(0.8f)) {
                         Icon(
                             Icons.Default.Home,
                             contentDescription = "icon",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
 
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(spacerModifier)
 
-                    IconButton(onClick = {navSelector = 2}) {
+                    IconButton(onClick = {navSelector = 2}, modifier = Modifier.fillMaxWidth(0.8f)) {
                         Icon(
                             Icons.Default.DateRange,
                             contentDescription = "icon",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
 
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(spacerModifier)
 
-                    IconButton(onClick = {navSelector = 3}) {
+                    IconButton(onClick = {navSelector = 3}, modifier = Modifier.fillMaxWidth(0.8f)) {
                         Icon(
                             Icons.Default.Share,
                             contentDescription = "icon",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
 
-                    Spacer(Modifier.padding(6.dp))
+                    Spacer(spacerModifier)
 
-                    IconButton(onClick = {navSelector = 4}) {
+                    IconButton(onClick = {navSelector = 4}, modifier = Modifier.fillMaxWidth(0.8f)) {
                         Icon(
                             Icons.Default.Settings,
                             contentDescription = "icon",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
 
                     Spacer(Modifier.weight(1f))
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally){
-                        Text("Pocket", fontSize = 16.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
-                        Text("TOC", fontSize = 25.5.sp, style = TextStyle(lineHeight = 1.em, color = Color.White))
+                        Text("Pocket", fontSize = if(tablet){24.sp}else{16.sp}, style = TextStyle(lineHeight = 1.em, color = Color.White))
+                        Text("TOC", fontSize = if(tablet){38.sp}else{25.5.sp}, style = TextStyle(lineHeight = 1.em, color = Color.White))
                     }
 
                 }
@@ -159,5 +169,15 @@ fun BaseScreen(modifier: Modifier = Modifier, viewModel: TocViewModel){
                 }
             }
         }
+    }
+}
+
+@Composable
+fun isTablet(): Boolean {
+    val configuration = LocalConfiguration.current
+    return if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        configuration.screenWidthDp > 840
+    } else {
+        configuration.screenWidthDp > 600
     }
 }

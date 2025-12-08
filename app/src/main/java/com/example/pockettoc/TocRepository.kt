@@ -41,6 +41,12 @@ class TocRepository(private val dao: TocDao) {
         }
     }
 
+    fun updateScheduledEvent(event: ScheduledEvent){
+        coroutineScope.launch ( Dispatchers.IO ) {
+            dao.updateScheduledEvent(event)
+        }
+    }
+
     //historical events
     fun getHistoricalEventsFlow() : Flow<List<HistoricalEventEntity>> {
         return dao.getHistoricalEventsFlow()

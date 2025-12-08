@@ -45,6 +45,9 @@ interface TocDao {
     @Query("DELETE FROM scheduled_events")
     fun deleteAllScheduled()
 
+    @Update
+    fun updateScheduledEvent(event: ScheduledEvent)
+
 
     //commands for historical events
     @Query("SELECT * FROM historical_events")
